@@ -3,3 +3,10 @@ dist/
 .clasp.json
 .clasprc.json
 *.log
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
