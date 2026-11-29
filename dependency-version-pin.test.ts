@@ -80,8 +80,8 @@ const findLockedPackageEntries = (
 
 describe('dependency version pins', () => {
   const targetVersionsByPackageName: Record<string, string> = {
-    '@swc/core': '1.16.18',
-    '@types/google-apps-script': '2.0.13',
+    '@swc/core': '1.16.22',
+    '@types/google-apps-script': '2.0.15',
     jest: '30.5.2',
     prettier: '3.10.1',
   };
