@@ -22,9 +22,9 @@
     }
   },
   "devDependencies": {
-    "@swc/core": "1.16.18",
+    "@swc/core": "1.16.22",
     "@swc/jest": "0.2.39",
-    "@types/google-apps-script": "2.0.13",
+    "@types/google-apps-script": "2.0.15",
     "@types/jest": "30.0.0",
     "@typescript/native-preview": "7.0.0-dev.20260707.2",
     "esbuild": "0.28.2",
