@@ -78,6 +78,7 @@ export class GoogleCalendarApiHoldPlaceholderPort implements HoldPlaceholderPort
         end: { dateTime: placeholder.endAt.toISOString() },
         reminders: { useDefault: false, overrides: [] },
         transparency: 'opaque',
+        ...(calendar.type === 'own' ? {} : { visibility: 'private' as const }),
       },
       resolveCalendarId(calendar),
     );

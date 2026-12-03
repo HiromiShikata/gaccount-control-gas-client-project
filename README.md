@@ -13,16 +13,20 @@ now + `SYNC_DAYS` days:
 
 - Push: for each of the account's own timed events, skipping all-day events,
   events already tagged `[HOLD]`, and declined events, a placeholder titled
-  exactly `[HOLD] {ownDomain}` is reconciled onto the hub calendar. The title
-  carries no event title or other event detail, so events with the same start
-  and end collapse to one placeholder. Placeholders in the legacy format
-  `[HOLD] {ownDomain} {originalTitle}` are removed by the next run, and the
-  new-format placeholder is created in their place.
-  Each placeholder is created with reminders off and marked busy (opaque).
+  `[HOLD] {ownDomain} {originalTitle}` is reconciled onto the hub calendar.
+  The source event title is copied again so the hub shows what each meeting is;
+  events with the same start, end and title collapse to one placeholder.
+  Placeholders in the title-less format `[HOLD] {ownDomain}` from the previous
+  release are removed by the next run and the titled placeholder is created in
+  their place. Hub placeholders are created with visibility private so
+  read-only sharees and the public free/busy principal see only busy, not the
+  title. Each placeholder is created with reminders off and marked busy
+  (opaque).
 - Pull: for each hub timed event, skipping all-day events, this domain's own
   holds, and declined events, a `[HOLD]` placeholder is reconciled onto the
   account's own calendar. When the hub event title contains the configured
   meeting-ok tag, the configured meeting-ok placeholder title is used instead.
+  Pull placeholders on the account's own calendar are unchanged.
 
 `{ownDomain}` is derived at runtime from the active user's email address.
 Reconciliation deletes stale placeholders and creates missing ones; the

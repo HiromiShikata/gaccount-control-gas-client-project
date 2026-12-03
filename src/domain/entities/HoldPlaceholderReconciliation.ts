@@ -30,7 +30,7 @@ export class HoldPlaceholderReconciliation {
       .map(
         (event) =>
           new HoldPlaceholder(
-            `${HOLD_TAG} ${ownDomain}`,
+            `${HOLD_TAG} ${ownDomain} ${event.title}`,
             event.startAt,
             event.endAt,
           ),
