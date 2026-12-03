@@ -371,6 +371,20 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
   });
 
   describe('titled push placeholders', () => {
+    it('does not push the meeting-ok placeholder and still pushes a normal own event', () => {
+      const { holdPlaceholderPort } = runSync({
+        own: [
+          ownSourceEvent('own-meeting-ok', CONFIG.MEETING_OK_TITLE),
+          ownSourceEvent('own-team-sync', 'Team sync'),
+        ],
+        hub: [],
+      });
+
+      expect(holdPlaceholderPort.createdTitlesOn('hub')).toEqual([
+        placeholderTitle(OWN_DOMAIN, 'Team sync'),
+      ]);
+    });
+
     it('creates a hub placeholder containing the own event title', () => {
       const { holdPlaceholderPort } = runSync({
         own: [ownSourceEvent('own-team-sync', 'Team sync')],

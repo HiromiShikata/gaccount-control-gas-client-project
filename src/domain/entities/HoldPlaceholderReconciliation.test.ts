@@ -51,6 +51,7 @@ describe('HoldPlaceholderReconciliation', () => {
             [timedEvent('a', sourceTitle, START, END)],
             [],
             OWN_DOMAIN,
+            MEETING_OK_TITLE,
           );
         expect(desired).toEqual([
           new HoldPlaceholder(
@@ -62,12 +63,36 @@ describe('HoldPlaceholderReconciliation', () => {
       },
     );
 
+    it.each([
+      {
+        name: 'skips the meeting-ok title and keeps another own event',
+        ownEvents: [
+          timedEvent('meeting-ok', MEETING_OK_TITLE, START, END),
+          timedEvent('standup', 'Standup', START, END),
+        ],
+        expectedTitles: [`${HOLD_TAG} ${OWN_DOMAIN} Standup`],
+      },
+    ])('$name', ({ ownEvents, expectedTitles }) => {
+      const desired =
+        HoldPlaceholderReconciliation.computePushDesiredPlaceholders(
+          ownEvents,
+          [],
+          OWN_DOMAIN,
+          MEETING_OK_TITLE,
+        );
+
+      expect(desired).toEqual(
+        expectedTitles.map((title) => new HoldPlaceholder(title, START, END)),
+      );
+    });
+
     it('skips all-day events', () => {
       const desired =
         HoldPlaceholderReconciliation.computePushDesiredPlaceholders(
           [timedEvent('a', 'Offsite', START, END, { isAllDay: true })],
           [],
           OWN_DOMAIN,
+          MEETING_OK_TITLE,
         );
       expect(desired).toEqual([]);
     });
@@ -78,6 +103,7 @@ describe('HoldPlaceholderReconciliation', () => {
           [timedEvent('a', `${HOLD_TAG} other.com Meeting`, START, END)],
           [],
           OWN_DOMAIN,
+          MEETING_OK_TITLE,
         );
       expect(desired).toEqual([]);
     });
@@ -88,6 +114,7 @@ describe('HoldPlaceholderReconciliation', () => {
           [timedEvent('a', 'Standup', START, END, { isDeclined: true })],
           [],
           OWN_DOMAIN,
+          MEETING_OK_TITLE,
         );
       expect(desired).toEqual([]);
     });
@@ -116,6 +143,7 @@ describe('HoldPlaceholderReconciliation', () => {
             ),
             [],
             OWN_DOMAIN,
+            MEETING_OK_TITLE,
           );
         expect(desired).toEqual(
           expectedTitles.map((title) => new HoldPlaceholder(title, START, END)),
@@ -132,6 +160,7 @@ describe('HoldPlaceholderReconciliation', () => {
           ],
           [],
           OWN_DOMAIN,
+          MEETING_OK_TITLE,
         );
       expect(desired).toEqual([
         new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
@@ -144,6 +173,7 @@ describe('HoldPlaceholderReconciliation', () => {
           [timedEvent('a', 'Weekly scrum planning', START, END)],
           [timedEvent('h', 'Weekly scrum planning', START, END)],
           OWN_DOMAIN,
+          MEETING_OK_TITLE,
         );
       expect(desired).toEqual([]);
     });
@@ -161,6 +191,7 @@ describe('HoldPlaceholderReconciliation', () => {
             ),
           ],
           OWN_DOMAIN,
+          MEETING_OK_TITLE,
         );
       expect(desired).toEqual([
         new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
@@ -173,6 +204,7 @@ describe('HoldPlaceholderReconciliation', () => {
           [timedEvent('a', 'Standup', START, END)],
           [timedEvent('h', `${HOLD_TAG} other.com Standup`, START, END)],
           OWN_DOMAIN,
+          MEETING_OK_TITLE,
         );
       expect(desired).toEqual([
         new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
@@ -185,6 +217,7 @@ describe('HoldPlaceholderReconciliation', () => {
           [timedEvent('a', 'Standup', START, END)],
           [timedEvent('h', 'Standup', START, END, { isDeclined: true })],
           OWN_DOMAIN,
+          MEETING_OK_TITLE,
         );
       expect(desired).toEqual([
         new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
