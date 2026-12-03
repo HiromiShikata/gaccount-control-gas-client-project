@@ -225,18 +225,16 @@ describe('GoogleCalendarApiHoldPlaceholderPort', () => {
           new HoldPlaceholder('[HOLD] example.com', START, END),
         );
 
-        expect(insert.mock.calls).toEqual([
-          [
-            {
-              summary: '[HOLD] example.com',
-              start: { dateTime: '2020-01-02T10:00:00.000Z' },
-              end: { dateTime: '2020-01-02T10:30:00.000Z' },
-              reminders: { useDefault: false, overrides: [] },
-              transparency: 'opaque',
-            },
-            expectedCalendarId,
-          ],
-        ]);
+        const expectedBody = {
+          summary: '[HOLD] example.com',
+          start: { dateTime: '2020-01-02T10:00:00.000Z' },
+          end: { dateTime: '2020-01-02T10:30:00.000Z' },
+          reminders: { useDefault: false, overrides: [] },
+          transparency: 'opaque',
+          ...(calendar.type === 'hub' ? { visibility: 'private' } : {}),
+        };
+
+        expect(insert.mock.calls).toEqual([[expectedBody, expectedCalendarId]]);
       },
     );
 
