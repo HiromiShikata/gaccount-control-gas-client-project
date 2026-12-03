@@ -159,8 +159,14 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
         name: 'keeps the single copy with the smallest id and deletes the rest',
         ownEvents: [ownSourceEvent('own-standup')],
         hubEvents: [
-          hubPlaceholderTitled('evt-2', placeholderTitle(OWN_DOMAIN, SOURCE_TITLE)),
-          hubPlaceholderTitled('evt-1', placeholderTitle(OWN_DOMAIN, SOURCE_TITLE)),
+          hubPlaceholderTitled(
+            'evt-2',
+            placeholderTitle(OWN_DOMAIN, SOURCE_TITLE),
+          ),
+          hubPlaceholderTitled(
+            'evt-1',
+            placeholderTitle(OWN_DOMAIN, SOURCE_TITLE),
+          ),
         ],
         expectedHubDeletedIds: ['evt-2'],
         expectedHubCreatedTitles: [],
@@ -169,9 +175,18 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
         name: 'keeps the smallest string id among three copies regardless of listing position',
         ownEvents: [ownSourceEvent('own-standup')],
         hubEvents: [
-          hubPlaceholderTitled('evt-3', placeholderTitle(OWN_DOMAIN, SOURCE_TITLE)),
-          hubPlaceholderTitled('evt-1', placeholderTitle(OWN_DOMAIN, SOURCE_TITLE)),
-          hubPlaceholderTitled('evt-2', placeholderTitle(OWN_DOMAIN, SOURCE_TITLE)),
+          hubPlaceholderTitled(
+            'evt-3',
+            placeholderTitle(OWN_DOMAIN, SOURCE_TITLE),
+          ),
+          hubPlaceholderTitled(
+            'evt-1',
+            placeholderTitle(OWN_DOMAIN, SOURCE_TITLE),
+          ),
+          hubPlaceholderTitled(
+            'evt-2',
+            placeholderTitle(OWN_DOMAIN, SOURCE_TITLE),
+          ),
         ],
         expectedHubDeletedIds: ['evt-2', 'evt-3'],
         expectedHubCreatedTitles: [],
@@ -289,8 +304,14 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
         name: 'deletes only this account duplicates and leaves duplicated placeholders of another account',
         ownEvents: [ownSourceEvent('own-standup')],
         hubEvents: [
-          hubPlaceholderTitled('evt-1', placeholderTitle(OWN_DOMAIN, SOURCE_TITLE)),
-          hubPlaceholderTitled('evt-2', placeholderTitle(OWN_DOMAIN, SOURCE_TITLE)),
+          hubPlaceholderTitled(
+            'evt-1',
+            placeholderTitle(OWN_DOMAIN, SOURCE_TITLE),
+          ),
+          hubPlaceholderTitled(
+            'evt-2',
+            placeholderTitle(OWN_DOMAIN, SOURCE_TITLE),
+          ),
           hubPlaceholder('other-1', OTHER_DOMAIN),
           hubPlaceholder('other-2', OTHER_DOMAIN),
         ],

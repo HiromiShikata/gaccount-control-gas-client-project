@@ -231,8 +231,18 @@ describe('CalendarHoldMirrorSyncUseCase hold placeholder duplicates', () => {
     const { useCase, calendarPort, holdPlaceholderPort } = createMocks({
       own: [event('own-standup', 'Standup', START, END)],
       hub: [
-        event('hub-placeholder-b', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
-        event('hub-placeholder-a', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+        event(
+          'hub-placeholder-b',
+          `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+          START,
+          END,
+        ),
+        event(
+          'hub-placeholder-a',
+          `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+          START,
+          END,
+        ),
       ],
     });
 
@@ -334,7 +344,12 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
         event('own-hold', HOLD_TAG, MEETING_START, MEETING_END),
       ],
       hub: [
-        event('hub-placeholder', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+        event(
+          'hub-placeholder',
+          `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+          START,
+          END,
+        ),
         event('hub-external', 'External Sync', MEETING_START, MEETING_END),
       ],
     });
@@ -362,12 +377,20 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
       name: 'recreates an invalid kept hub push placeholder with the same title, start and end',
       ownEvents: [event('own-standup', 'Standup', START, END)],
       hubEvents: [
-        event('hub-placeholder', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+        event(
+          'hub-placeholder',
+          `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+          START,
+          END,
+        ),
       ],
       invalidIds: { own: [], hub: ['hub-placeholder'] },
       expectedDeletes: [[HUB, 'hub-placeholder']],
       expectedCreates: [
-        [HUB, new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END)],
+        [
+          HUB,
+          new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+        ],
       ],
     },
   ])(
@@ -424,8 +447,18 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
       name: 'deletes an invalid duplicate hub placeholder once, and does not recreate it',
       ownEvents: [event('own-standup', 'Standup', START, END)],
       hubEvents: [
-        event('hub-placeholder-a', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
-        event('hub-placeholder-b', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+        event(
+          'hub-placeholder-a',
+          `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+          START,
+          END,
+        ),
+        event(
+          'hub-placeholder-b',
+          `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+          START,
+          END,
+        ),
       ],
       invalidIds: { own: [], hub: ['hub-placeholder-b'] },
       expectedDeletes: [[HUB, 'hub-placeholder-b']],
@@ -450,7 +483,12 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
           event('own-hold', HOLD_TAG, MEETING_START, MEETING_END),
         ],
         hub: [
-          event('hub-placeholder', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+          event(
+            'hub-placeholder',
+            `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+            START,
+            END,
+          ),
           event('hub-external', 'External Sync', MEETING_START, MEETING_END),
         ],
       },
@@ -471,7 +509,12 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
           event('own-hold', HOLD_TAG, MEETING_START, MEETING_END),
         ],
         hub: [
-          event('hub-placeholder', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+          event(
+            'hub-placeholder',
+            `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+            START,
+            END,
+          ),
           event('hub-external', 'External Sync', MEETING_START, MEETING_END),
         ],
       },
@@ -487,7 +530,10 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
 
     expect(() => useCase.execute(NOW, OWN_DOMAIN)).toThrow(/own-hold/);
     expect(holdPlaceholderPort.createHoldPlaceholder.mock.calls).toEqual([
-      [HUB, new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END)],
+      [
+        HUB,
+        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+      ],
     ]);
     expect(calendarPort.deleteEvent.mock.calls).toEqual([
       [HUB, 'hub-placeholder'],
@@ -503,7 +549,12 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
           event('own-hold', HOLD_TAG, MEETING_START, MEETING_END),
         ],
         hub: [
-          event('hub-placeholder', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+          event(
+            'hub-placeholder',
+            `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+            START,
+            END,
+          ),
           event('hub-external', 'External Sync', MEETING_START, MEETING_END),
         ],
       },
@@ -521,7 +572,10 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
       /2020-01-02T10:00:00\.000Z.*quota exceeded/,
     );
     expect(holdPlaceholderPort.createHoldPlaceholder.mock.calls).toEqual([
-      [HUB, new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END)],
+      [
+        HUB,
+        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+      ],
       [OWN, new HoldPlaceholder(HOLD_TAG, MEETING_START, MEETING_END)],
     ]);
   });
@@ -619,7 +673,10 @@ describe('CalendarHoldMirrorSyncUseCase listing failures', () => {
       ],
       expectedDeletes: [[HUB, 'hub-stale']],
       expectedCreates: [
-        [HUB, new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END)],
+        [
+          HUB,
+          new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+        ],
         [OWN, new HoldPlaceholder(HOLD_TAG, LATER_START, LATER_END)],
       ],
       expectedMessage: /list own invalid reminders: boom-own/,
@@ -632,13 +689,21 @@ describe('CalendarHoldMirrorSyncUseCase listing failures', () => {
         event('own-review', 'Review', MEETING_START, MEETING_END),
       ],
       hubEvents: [
-        event('hub-placeholder', `${HOLD_TAG} ${OWN_DOMAIN} Review`, MEETING_START, MEETING_END),
+        event(
+          'hub-placeholder',
+          `${HOLD_TAG} ${OWN_DOMAIN} Review`,
+          MEETING_START,
+          MEETING_END,
+        ),
         event('hub-stale', `${OWN_HOLD_TITLE} Gone`, STALE_START, STALE_END),
         event('hub-external-later', 'External Two', LATER_START, LATER_END),
       ],
       expectedDeletes: [[HUB, 'hub-stale']],
       expectedCreates: [
-        [HUB, new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END)],
+        [
+          HUB,
+          new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+        ],
         [OWN, new HoldPlaceholder(HOLD_TAG, LATER_START, LATER_END)],
       ],
       expectedMessage: /list hub invalid reminders: boom-hub/,
@@ -681,7 +746,6 @@ describe('CalendarHoldMirrorSyncUseCase listing failures', () => {
 });
 
 describe('CalendarHoldMirrorSyncUseCase recreation order', () => {
-  const OWN_HOLD_TITLE = `${HOLD_TAG} ${OWN_DOMAIN}`;
   const LATER_START = new Date('2020-01-03T10:00:00Z');
   const LATER_END = new Date('2020-01-03T11:00:00Z');
 
@@ -694,7 +758,12 @@ describe('CalendarHoldMirrorSyncUseCase recreation order', () => {
         ],
         hub: [
           event('hub-x', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
-          event('hub-y', `${HOLD_TAG} ${OWN_DOMAIN} Review`, MEETING_START, MEETING_END),
+          event(
+            'hub-y',
+            `${HOLD_TAG} ${OWN_DOMAIN} Review`,
+            MEETING_START,
+            MEETING_END,
+          ),
         ],
       },
       { invalidIds: { own: [], hub: ['hub-x', 'hub-y'] } },
@@ -714,7 +783,11 @@ describe('CalendarHoldMirrorSyncUseCase recreation order', () => {
       [
         'createHoldPlaceholder',
         HUB,
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Review`, MEETING_START, MEETING_END),
+        new HoldPlaceholder(
+          `${HOLD_TAG} ${OWN_DOMAIN} Review`,
+          MEETING_START,
+          MEETING_END,
+        ),
       ],
     ]);
   });
@@ -790,7 +863,12 @@ describe('CalendarHoldMirrorSyncUseCase recreation order', () => {
         ],
         hub: [
           event('hub-x', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
-          event('hub-y', `${HOLD_TAG} ${OWN_DOMAIN} Review`, MEETING_START, MEETING_END),
+          event(
+            'hub-y',
+            `${HOLD_TAG} ${OWN_DOMAIN} Review`,
+            MEETING_START,
+            MEETING_END,
+          ),
         ],
       },
       { invalidIds: { own: [], hub: ['hub-x', 'hub-y'] } },
@@ -804,7 +882,11 @@ describe('CalendarHoldMirrorSyncUseCase recreation order', () => {
       [
         'createHoldPlaceholder',
         HUB,
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Review`, MEETING_START, MEETING_END),
+        new HoldPlaceholder(
+          `${HOLD_TAG} ${OWN_DOMAIN} Review`,
+          MEETING_START,
+          MEETING_END,
+        ),
       ],
     ]);
   });
@@ -817,7 +899,12 @@ describe('CalendarHoldMirrorSyncUseCase recreation order', () => {
           event('own-desired', 'Review', MEETING_START, MEETING_END),
         ],
         hub: [
-          event('hub-stale', `${HOLD_TAG} ${OWN_DOMAIN}`, STALE_START, STALE_END),
+          event(
+            'hub-stale',
+            `${HOLD_TAG} ${OWN_DOMAIN}`,
+            STALE_START,
+            STALE_END,
+          ),
           event('hub-invalid', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
         ],
       },
@@ -832,7 +919,11 @@ describe('CalendarHoldMirrorSyncUseCase recreation order', () => {
       [
         'createHoldPlaceholder',
         HUB,
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Review`, MEETING_START, MEETING_END),
+        new HoldPlaceholder(
+          `${HOLD_TAG} ${OWN_DOMAIN} Review`,
+          MEETING_START,
+          MEETING_END,
+        ),
       ],
       ['deleteEvent', HUB, 'hub-invalid'],
       [
@@ -866,7 +957,11 @@ describe('CalendarHoldMirrorSyncUseCase recreation order', () => {
       [
         'createHoldPlaceholder',
         HUB,
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, LATER_START, LATER_END),
+        new HoldPlaceholder(
+          `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+          LATER_START,
+          LATER_END,
+        ),
       ],
       ['deleteEvent', OWN, 'own-stale'],
       [
@@ -881,7 +976,6 @@ describe('CalendarHoldMirrorSyncUseCase recreation order', () => {
 });
 
 describe('CalendarHoldMirrorSyncUseCase duplicate delete failures', () => {
-  const OWN_HOLD_TITLE = `${HOLD_TAG} ${OWN_DOMAIN}`;
   const LATER_START = new Date('2020-01-03T10:00:00Z');
   const LATER_END = new Date('2020-01-03T11:00:00Z');
 
@@ -890,8 +984,18 @@ describe('CalendarHoldMirrorSyncUseCase duplicate delete failures', () => {
       {
         own: [event('own-standup', 'Standup', START, END)],
         hub: [
-          event('hub-placeholder-a', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
-          event('hub-placeholder-b', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+          event(
+            'hub-placeholder-a',
+            `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+            START,
+            END,
+          ),
+          event(
+            'hub-placeholder-b',
+            `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+            START,
+            END,
+          ),
           event('hub-external-later', 'External Two', LATER_START, LATER_END),
         ],
       },
@@ -918,8 +1022,18 @@ describe('CalendarHoldMirrorSyncUseCase duplicate delete failures', () => {
       {
         own: [event('own-standup', 'Standup', START, END)],
         hub: [
-          event('hub-placeholder-a', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
-          event('hub-placeholder-b', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+          event(
+            'hub-placeholder-a',
+            `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+            START,
+            END,
+          ),
+          event(
+            'hub-placeholder-b',
+            `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+            START,
+            END,
+          ),
         ],
       },
       { invalidIds: { own: [], hub: ['hub-placeholder-a'] } },
