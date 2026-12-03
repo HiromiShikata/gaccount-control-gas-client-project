@@ -15,6 +15,8 @@ now + `SYNC_DAYS` days:
   events already tagged `[HOLD]`, and declined events, a placeholder titled
   `[HOLD] {ownDomain} {originalTitle}` is reconciled onto the hub calendar.
   The source event title is copied again so the hub shows what each meeting is;
+  own events whose title is the configured meeting-ok title (the pull
+  placeholders) are not pushed to the hub.
   events with the same start, end and title collapse to one placeholder.
   Placeholders in the title-less format `[HOLD] {ownDomain}` from the previous
   release are removed by the next run and the titled placeholder is created in

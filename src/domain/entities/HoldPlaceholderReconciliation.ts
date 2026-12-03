@@ -10,6 +10,7 @@ export class HoldPlaceholderReconciliation {
     ownEvents: CalendarEvent[],
     hubEvents: CalendarEvent[],
     ownDomain: string,
+    meetingOkTitle: string,
   ): HoldPlaceholder[] {
     const hubDirectInviteTimeRangeKeys = new Set(
       hubEvents
@@ -20,6 +21,7 @@ export class HoldPlaceholderReconciliation {
     const desired = ownEvents
       .filter((event) => !event.isAllDay)
       .filter((event) => !event.title.includes(HOLD_TAG))
+      .filter((event) => event.title !== meetingOkTitle)
       .filter((event) => !event.isDeclined)
       .filter(
         (event) =>
