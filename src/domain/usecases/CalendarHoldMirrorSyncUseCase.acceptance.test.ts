@@ -159,8 +159,8 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
         name: 'keeps the single copy with the smallest id and deletes the rest',
         ownEvents: [ownSourceEvent('own-standup')],
         hubEvents: [
-          hubPlaceholderTitled('evt-2', holdTitle(OWN_DOMAIN)),
-          hubPlaceholderTitled('evt-1', holdTitle(OWN_DOMAIN)),
+          hubPlaceholderTitled('evt-2', placeholderTitle(OWN_DOMAIN, SOURCE_TITLE)),
+          hubPlaceholderTitled('evt-1', placeholderTitle(OWN_DOMAIN, SOURCE_TITLE)),
         ],
         expectedHubDeletedIds: ['evt-2'],
         expectedHubCreatedTitles: [],
@@ -169,9 +169,9 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
         name: 'keeps the smallest string id among three copies regardless of listing position',
         ownEvents: [ownSourceEvent('own-standup')],
         hubEvents: [
-          hubPlaceholderTitled('evt-3', holdTitle(OWN_DOMAIN)),
-          hubPlaceholderTitled('evt-1', holdTitle(OWN_DOMAIN)),
-          hubPlaceholderTitled('evt-2', holdTitle(OWN_DOMAIN)),
+          hubPlaceholderTitled('evt-3', placeholderTitle(OWN_DOMAIN, SOURCE_TITLE)),
+          hubPlaceholderTitled('evt-1', placeholderTitle(OWN_DOMAIN, SOURCE_TITLE)),
+          hubPlaceholderTitled('evt-2', placeholderTitle(OWN_DOMAIN, SOURCE_TITLE)),
         ],
         expectedHubDeletedIds: ['evt-2', 'evt-3'],
         expectedHubCreatedTitles: [],
@@ -217,7 +217,7 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
       })),
     )('$name', ({ order }) => {
       const hubEvents = order.map((id) =>
-        hubPlaceholderTitled(id, holdTitle(OWN_DOMAIN)),
+        hubPlaceholderTitled(id, placeholderTitle(OWN_DOMAIN, SOURCE_TITLE)),
       );
       const { calendarPort } = runSync({
         own: [ownSourceEvent('own-standup')],
@@ -289,8 +289,8 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
         name: 'deletes only this account duplicates and leaves duplicated placeholders of another account',
         ownEvents: [ownSourceEvent('own-standup')],
         hubEvents: [
-          hubPlaceholderTitled('evt-1', holdTitle(OWN_DOMAIN)),
-          hubPlaceholderTitled('evt-2', holdTitle(OWN_DOMAIN)),
+          hubPlaceholderTitled('evt-1', placeholderTitle(OWN_DOMAIN, SOURCE_TITLE)),
+          hubPlaceholderTitled('evt-2', placeholderTitle(OWN_DOMAIN, SOURCE_TITLE)),
           hubPlaceholder('other-1', OTHER_DOMAIN),
           hubPlaceholder('other-2', OTHER_DOMAIN),
         ],
@@ -349,22 +349,34 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
     });
   });
 
-  describe('title privacy of new-format placeholders', () => {
-    it('collapses two own events with different titles at the same time into one hub placeholder titled with the hold tag and domain', () => {
+  describe('titled push placeholders', () => {
+    it('creates a hub placeholder containing the own event title', () => {
+      const { holdPlaceholderPort } = runSync({
+        own: [ownSourceEvent('own-team-sync', 'Team sync')],
+        hub: [],
+      });
+
+      expect(holdPlaceholderPort.createdTitlesOn('hub')).toEqual([
+        placeholderTitle(OWN_DOMAIN, 'Team sync'),
+      ]);
+    });
+
+    it('creates separate hub placeholders for same-time own events with different titles', () => {
       const { holdPlaceholderPort } = runSync({
         own: [
-          ownSourceEvent('own-standup', 'Standup'),
-          ownSourceEvent('own-review', 'Weekly scrum planning'),
+          ownSourceEvent('own-alpha', 'Alpha'),
+          ownSourceEvent('own-beta', 'Beta'),
         ],
         hub: [],
       });
 
       expect(holdPlaceholderPort.createdTitlesOn('hub')).toEqual([
-        holdTitle(OWN_DOMAIN),
+        placeholderTitle(OWN_DOMAIN, 'Alpha'),
+        placeholderTitle(OWN_DOMAIN, 'Beta'),
       ]);
     });
 
-    it('creates and deletes nothing for a hub placeholder already titled with the hold tag and domain at the same time range', () => {
+    it('replaces a title-less hub placeholder with the source event title', () => {
       const { calendarPort, holdPlaceholderPort } = runSync({
         own: [ownSourceEvent('own-standup')],
         hub: [hubPlaceholderTitled('evt-1', holdTitle(OWN_DOMAIN))],
@@ -376,8 +388,8 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
         ownDeletedIds: calendarPort.deletedIdsOn('own'),
         ownCreatedTitles: holdPlaceholderPort.createdTitlesOn('own'),
       }).toEqual({
-        hubDeletedIds: [],
-        hubCreatedTitles: [],
+        hubDeletedIds: ['evt-1'],
+        hubCreatedTitles: [placeholderTitle(OWN_DOMAIN, SOURCE_TITLE)],
         ownDeletedIds: [],
         ownCreatedTitles: [],
       });
@@ -401,7 +413,7 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
     ])('$name', ({ sourceTitle }) => {
       const { calendarPort, holdPlaceholderPort } = runSync({
         own: [ownSourceEvent('own-meeting', sourceTitle)],
-        hub: [hubPlaceholder('legacy-1', OWN_DOMAIN, sourceTitle)],
+        hub: [hubPlaceholderTitled('legacy-1', holdTitle(OWN_DOMAIN))],
       });
 
       expect({
@@ -409,7 +421,7 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
         hubCreatedTitles: holdPlaceholderPort.createdTitlesOn('hub'),
       }).toEqual({
         hubDeletedIds: ['legacy-1'],
-        hubCreatedTitles: [holdTitle(OWN_DOMAIN)],
+        hubCreatedTitles: [placeholderTitle(OWN_DOMAIN, sourceTitle)],
       });
     });
   });
@@ -455,8 +467,10 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
         hubDeletedIds: calendarPort.deletedIdsOn('hub'),
         hubCreatedTitles: holdPlaceholderPort.createdTitlesOn('hub'),
       }).toEqual({
-        hubDeletedIds: legacyTitles.map((_, index) => `legacy-${index + 1}`),
-        hubCreatedTitles: [holdTitle(OWN_DOMAIN)],
+        hubDeletedIds: [
+          `legacy-${legacyTitles.findIndex((title) => title !== ownTitle) + 1}`,
+        ],
+        hubCreatedTitles: [],
       });
     });
   });
