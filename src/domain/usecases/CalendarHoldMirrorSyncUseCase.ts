@@ -80,6 +80,7 @@ export class CalendarHoldMirrorSyncUseCase {
       ownEvents,
       hubEvents,
       ownDomain,
+      configuration.meetingOkTitle,
       invalidHubIds,
       failures,
     );
@@ -100,6 +101,7 @@ export class CalendarHoldMirrorSyncUseCase {
     ownEvents: CalendarEvent[],
     hubEvents: CalendarEvent[],
     ownDomain: string,
+    meetingOkTitle: string,
     invalidIds: ReadonlySet<string>,
     failures: CalendarSyncFailureCollector,
   ): void {
@@ -108,6 +110,7 @@ export class CalendarHoldMirrorSyncUseCase {
         ownEvents,
         hubEvents,
         ownDomain,
+        meetingOkTitle,
       );
     const existingAll =
       HoldPlaceholderReconciliation.selectPushExistingPlaceholders(

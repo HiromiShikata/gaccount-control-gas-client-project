@@ -36,42 +36,54 @@ const END = new Date('2020-01-01T09:30:00Z');
 
 describe('HoldPlaceholderReconciliation', () => {
   describe('computePushDesiredPlaceholders', () => {
-    it('maps own timed events to hub placeholders titled with the hold tag and domain only', () => {
-      const desired =
-        HoldPlaceholderReconciliation.computePushDesiredPlaceholders(
-          [timedEvent('a', 'Standup', START, END)],
-          [],
-          OWN_DOMAIN,
-        );
-      expect(desired).toEqual([
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN}`, START, END),
-      ]);
-    });
-
-    it('never carries the source event title into the hub placeholder title', () => {
-      const cases = [
-        { name: 'a plain title', sourceTitle: 'Standup' },
-        {
-          name: 'a title containing spaces',
-          sourceTitle: 'Weekly scrum planning',
-        },
-        { name: 'a title containing #', sourceTitle: 'Client #42 review' },
-      ];
-      for (const testCase of cases) {
+    it.each([
+      { name: 'a plain title', sourceTitle: 'Team sync' },
+      {
+        name: 'a title containing spaces',
+        sourceTitle: 'Weekly scrum planning',
+      },
+      { name: 'a title containing #', sourceTitle: 'Client #42 review' },
+    ])(
+      'includes the source title in the hub placeholder for $name',
+      ({ sourceTitle }) => {
         const desired =
           HoldPlaceholderReconciliation.computePushDesiredPlaceholders(
-            [timedEvent('a', testCase.sourceTitle, START, END)],
+            [timedEvent('a', sourceTitle, START, END)],
             [],
             OWN_DOMAIN,
+            MEETING_OK_TITLE,
           );
-        expect({
-          name: testCase.name,
-          titles: desired.map((placeholder) => placeholder.title),
-        }).toEqual({
-          name: testCase.name,
-          titles: [`${HOLD_TAG} ${OWN_DOMAIN}`],
-        });
-      }
+        expect(desired).toEqual([
+          new HoldPlaceholder(
+            `${HOLD_TAG} ${OWN_DOMAIN} ${sourceTitle}`,
+            START,
+            END,
+          ),
+        ]);
+      },
+    );
+
+    it.each([
+      {
+        name: 'skips the meeting-ok title and keeps another own event',
+        ownEvents: [
+          timedEvent('meeting-ok', MEETING_OK_TITLE, START, END),
+          timedEvent('standup', 'Standup', START, END),
+        ],
+        expectedTitles: [`${HOLD_TAG} ${OWN_DOMAIN} Standup`],
+      },
+    ])('$name', ({ ownEvents, expectedTitles }) => {
+      const desired =
+        HoldPlaceholderReconciliation.computePushDesiredPlaceholders(
+          ownEvents,
+          [],
+          OWN_DOMAIN,
+          MEETING_OK_TITLE,
+        );
+
+      expect(desired).toEqual(
+        expectedTitles.map((title) => new HoldPlaceholder(title, START, END)),
+      );
     });
 
     it('skips all-day events', () => {
@@ -80,6 +92,7 @@ describe('HoldPlaceholderReconciliation', () => {
           [timedEvent('a', 'Offsite', START, END, { isAllDay: true })],
           [],
           OWN_DOMAIN,
+          MEETING_OK_TITLE,
         );
       expect(desired).toEqual([]);
     });
@@ -90,6 +103,7 @@ describe('HoldPlaceholderReconciliation', () => {
           [timedEvent('a', `${HOLD_TAG} other.com Meeting`, START, END)],
           [],
           OWN_DOMAIN,
+          MEETING_OK_TITLE,
         );
       expect(desired).toEqual([]);
     });
@@ -100,9 +114,42 @@ describe('HoldPlaceholderReconciliation', () => {
           [timedEvent('a', 'Standup', START, END, { isDeclined: true })],
           [],
           OWN_DOMAIN,
+          MEETING_OK_TITLE,
         );
       expect(desired).toEqual([]);
     });
+
+    it.each([
+      {
+        name: 'same title',
+        titles: ['Alpha', 'Alpha'],
+        expectedTitles: [`${HOLD_TAG} ${OWN_DOMAIN} Alpha`],
+      },
+      {
+        name: 'different titles',
+        titles: ['Alpha', 'Beta'],
+        expectedTitles: [
+          `${HOLD_TAG} ${OWN_DOMAIN} Alpha`,
+          `${HOLD_TAG} ${OWN_DOMAIN} Beta`,
+        ],
+      },
+    ])(
+      'keeps one placeholder per distinct source title for events with the same slot and $name',
+      ({ titles, expectedTitles }) => {
+        const desired =
+          HoldPlaceholderReconciliation.computePushDesiredPlaceholders(
+            titles.map((title, index) =>
+              timedEvent(String(index), title, START, END),
+            ),
+            [],
+            OWN_DOMAIN,
+            MEETING_OK_TITLE,
+          );
+        expect(desired).toEqual(
+          expectedTitles.map((title) => new HoldPlaceholder(title, START, END)),
+        );
+      },
+    );
 
     it('deduplicates placeholders sharing start, end, and title', () => {
       const desired =
@@ -113,24 +160,10 @@ describe('HoldPlaceholderReconciliation', () => {
           ],
           [],
           OWN_DOMAIN,
+          MEETING_OK_TITLE,
         );
       expect(desired).toEqual([
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN}`, START, END),
-      ]);
-    });
-
-    it('collapses own events with different titles at the same start and end into one placeholder', () => {
-      const desired =
-        HoldPlaceholderReconciliation.computePushDesiredPlaceholders(
-          [
-            timedEvent('a', 'Standup', START, END),
-            timedEvent('b', 'Weekly scrum planning', START, END),
-          ],
-          [],
-          OWN_DOMAIN,
-        );
-      expect(desired).toEqual([
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN}`, START, END),
+        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
       ]);
     });
 
@@ -140,6 +173,7 @@ describe('HoldPlaceholderReconciliation', () => {
           [timedEvent('a', 'Weekly scrum planning', START, END)],
           [timedEvent('h', 'Weekly scrum planning', START, END)],
           OWN_DOMAIN,
+          MEETING_OK_TITLE,
         );
       expect(desired).toEqual([]);
     });
@@ -157,9 +191,10 @@ describe('HoldPlaceholderReconciliation', () => {
             ),
           ],
           OWN_DOMAIN,
+          MEETING_OK_TITLE,
         );
       expect(desired).toEqual([
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN}`, START, END),
+        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
       ]);
     });
 
@@ -169,9 +204,10 @@ describe('HoldPlaceholderReconciliation', () => {
           [timedEvent('a', 'Standup', START, END)],
           [timedEvent('h', `${HOLD_TAG} other.com Standup`, START, END)],
           OWN_DOMAIN,
+          MEETING_OK_TITLE,
         );
       expect(desired).toEqual([
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN}`, START, END),
+        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
       ]);
     });
 
@@ -181,9 +217,10 @@ describe('HoldPlaceholderReconciliation', () => {
           [timedEvent('a', 'Standup', START, END)],
           [timedEvent('h', 'Standup', START, END, { isDeclined: true })],
           OWN_DOMAIN,
+          MEETING_OK_TITLE,
         );
       expect(desired).toEqual([
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN}`, START, END),
+        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
       ]);
     });
   });
@@ -387,20 +424,47 @@ describe('HoldPlaceholderReconciliation', () => {
     });
 
     it('deletes stale existing placeholders no longer desired', () => {
-      const stale = new ExistingHoldPlaceholder('stale', HOLD_TAG, START, END);
+      const stale = new ExistingHoldPlaceholder(
+        'stale',
+        `${HOLD_TAG} ${OWN_DOMAIN} Old`,
+        START,
+        END,
+      );
       const result = HoldPlaceholderReconciliation.reconcile([], [stale]);
       expect(result.toCreate).toEqual([]);
       expect(result.toDelete).toEqual([stale]);
     });
 
     it('keeps a placeholder that already exists with the same start, end, and title', () => {
-      const desired = [new HoldPlaceholder(HOLD_TAG, START, END)];
+      const desired = [
+        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Team sync`, START, END),
+      ];
       const existing = [
-        new ExistingHoldPlaceholder('keep', HOLD_TAG, START, END),
+        new ExistingHoldPlaceholder(
+          'keep',
+          `${HOLD_TAG} ${OWN_DOMAIN} Team sync`,
+          START,
+          END,
+        ),
       ];
       const result = HoldPlaceholderReconciliation.reconcile(desired, existing);
       expect(result.toCreate).toEqual([]);
       expect(result.toDelete).toEqual([]);
+    });
+
+    it('migrates a legacy domain-only placeholder to the titled placeholder', () => {
+      const desired = [
+        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Team sync`, START, END),
+      ];
+      const legacy = new ExistingHoldPlaceholder(
+        'legacy',
+        `${HOLD_TAG} ${OWN_DOMAIN}`,
+        START,
+        END,
+      );
+      const result = HoldPlaceholderReconciliation.reconcile(desired, [legacy]);
+      expect(result.toCreate).toEqual(desired);
+      expect(result.toDelete).toEqual([legacy]);
     });
 
     it('treats a title change as a stale delete plus a fresh create', () => {
