@@ -411,6 +411,7 @@ describe('HoldPlaceholderReconciliation', () => {
           ],
           OWN_ACCOUNT_EMAIL,
           [timedEvent('own', 'Standup', START, END)],
+          MEETING_OK_TITLE,
         );
 
       expect(existing.map((placeholder) => placeholder.id)).toEqual(['own']);
@@ -422,6 +423,7 @@ describe('HoldPlaceholderReconciliation', () => {
           [timedEvent('legacy', `${HOLD_TAG} example.com Standup`, START, END)],
           OWN_ACCOUNT_EMAIL,
           [timedEvent('own', 'Standup', START, END)],
+          MEETING_OK_TITLE,
         );
 
       expect(existing).toEqual([
@@ -449,6 +451,7 @@ describe('HoldPlaceholderReconciliation', () => {
           ],
           OWN_ACCOUNT_EMAIL,
           [timedEvent('own', 'Standup', START, END)],
+          MEETING_OK_TITLE,
         );
       expect(existing).toEqual([
         new ExistingHoldPlaceholder(
@@ -474,6 +477,7 @@ describe('HoldPlaceholderReconciliation', () => {
           ],
           OWN_ACCOUNT_EMAIL,
           [timedEvent('own', 'Standup', START, END)],
+          MEETING_OK_TITLE,
         );
       expect(existing).toEqual([
         new ExistingHoldPlaceholder(
@@ -517,28 +521,23 @@ describe('HoldPlaceholderReconciliation', () => {
             ],
             OWN_ACCOUNT_EMAIL,
             ownEvents,
+            MEETING_OK_TITLE,
           );
 
         expect(existing).toEqual([]);
       },
     );
 
-    it('claims the exact title-less legacy placeholder for the account domain', () => {
+    it('does not claim the exact title-less legacy placeholder for the account domain', () => {
       const existing =
         HoldPlaceholderReconciliation.selectPushExistingPlaceholders(
           [timedEvent('legacy', `${HOLD_TAG} example.com`, START, END)],
           OWN_ACCOUNT_EMAIL,
           [],
+          MEETING_OK_TITLE,
         );
 
-      expect(existing).toEqual([
-        new ExistingHoldPlaceholder(
-          'legacy',
-          `${HOLD_TAG} example.com`,
-          START,
-          END,
-        ),
-      ]);
+      expect(existing).toEqual([]);
     });
   });
 

@@ -502,7 +502,7 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
       });
     });
 
-    it('deletes the exact title-less legacy placeholder', () => {
+    it('does not delete the exact title-less legacy placeholder', () => {
       const { calendarPort, holdPlaceholderPort } = runSync({
         own: [],
         hub: [
@@ -517,7 +517,7 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
         hubDeletedIds: calendarPort.deletedIdsOn('hub'),
         hubCreatedTitles: holdPlaceholderPort.createdTitlesOn('hub'),
       }).toEqual({
-        hubDeletedIds: ['legacy-titleless'],
+        hubDeletedIds: [],
         hubCreatedTitles: [],
       });
     });
