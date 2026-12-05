@@ -9,7 +9,7 @@ export class HoldPlaceholderReconciliation {
   static computePushDesiredPlaceholders(
     ownEvents: CalendarEvent[],
     hubEvents: CalendarEvent[],
-    ownDomain: string,
+    ownAccountEmail: string,
     meetingOkTitle: string,
   ): HoldPlaceholder[] {
     const hubDirectInviteTimeRangeKeys = new Set(
@@ -32,7 +32,7 @@ export class HoldPlaceholderReconciliation {
       .map(
         (event) =>
           new HoldPlaceholder(
-            `${HOLD_TAG} ${ownDomain} ${event.title}`,
+            `${HOLD_TAG} ${ownAccountEmail} ${event.title}`,
             event.startAt,
             event.endAt,
           ),
@@ -42,14 +42,22 @@ export class HoldPlaceholderReconciliation {
 
   static computePullDesiredPlaceholders(
     hubEvents: CalendarEvent[],
-    ownDomain: string,
+    ownAccountEmail: string,
     meetingOkTag: string,
     meetingOkTitle: string,
   ): HoldPlaceholder[] {
-    const ownHoldPrefix = `${HOLD_TAG} ${ownDomain}`;
+    const ownHoldPrefixes =
+      HoldPlaceholderReconciliation.ownHoldPrefixes(ownAccountEmail);
     const desired = hubEvents
       .filter((event) => !event.isAllDay)
-      .filter((event) => !event.title.startsWith(ownHoldPrefix))
+      .filter(
+        (event) =>
+          event.title !==
+            HoldPlaceholderReconciliation.ownHoldTitle(ownAccountEmail) &&
+          !ownHoldPrefixes.some(
+            (prefix) => prefix !== null && event.title.startsWith(prefix),
+          ),
+      )
       .filter((event) => !event.isDeclined)
       .map(
         (event) =>
@@ -64,11 +72,19 @@ export class HoldPlaceholderReconciliation {
 
   static selectPushExistingPlaceholders(
     hubEvents: CalendarEvent[],
-    ownDomain: string,
+    ownAccountEmail: string,
   ): ExistingHoldPlaceholder[] {
-    const ownHoldPrefix = `${HOLD_TAG} ${ownDomain}`;
+    const [ownHoldPrefix, legacyOwnHoldPrefix] =
+      HoldPlaceholderReconciliation.ownHoldPrefixes(ownAccountEmail);
     return hubEvents
-      .filter((event) => event.title.startsWith(ownHoldPrefix))
+      .filter(
+        (event) =>
+          event.title ===
+            HoldPlaceholderReconciliation.ownHoldTitle(ownAccountEmail) ||
+          event.title.startsWith(ownHoldPrefix) ||
+          (legacyOwnHoldPrefix !== null &&
+            event.title.startsWith(legacyOwnHoldPrefix)),
+      )
       .map(
         (event) =>
           new ExistingHoldPlaceholder(
@@ -82,9 +98,27 @@ export class HoldPlaceholderReconciliation {
 
   static selectPullExistingPlaceholders(
     ownEvents: CalendarEvent[],
+    meetingOkTitle?: string,
+    ownAccountEmail?: string,
   ): ExistingHoldPlaceholder[] {
+    const ownHoldPrefixes =
+      ownAccountEmail === undefined
+        ? []
+        : HoldPlaceholderReconciliation.ownHoldPrefixes(ownAccountEmail);
+    const ownHoldTitles =
+      ownAccountEmail === undefined
+        ? []
+        : [HoldPlaceholderReconciliation.ownHoldTitle(ownAccountEmail)];
     return ownEvents
-      .filter((event) => event.title.startsWith(HOLD_TAG))
+      .filter(
+        (event) =>
+          event.title === meetingOkTitle ||
+          (event.title.startsWith(HOLD_TAG) &&
+            !ownHoldTitles.includes(event.title) &&
+            !ownHoldPrefixes.some((prefix) =>
+              prefix === null ? false : event.title.startsWith(prefix),
+            )),
+      )
       .map(
         (event) =>
           new ExistingHoldPlaceholder(
@@ -156,5 +190,21 @@ export class HoldPlaceholderReconciliation {
       }
     }
     return unique;
+  }
+
+  private static ownHoldPrefixes(
+    ownAccountEmail: string,
+  ): [string, string | null] {
+    const ownHoldPrefix = `${HOLD_TAG} ${ownAccountEmail} `;
+    const atIndex = ownAccountEmail.indexOf('@');
+    const legacyOwnHoldPrefix =
+      atIndex === -1
+        ? null
+        : `${HOLD_TAG} ${ownAccountEmail.slice(atIndex + 1)} `;
+    return [ownHoldPrefix, legacyOwnHoldPrefix];
+  }
+
+  private static ownHoldTitle(ownAccountEmail: string): string {
+    return `${HOLD_TAG} ${ownAccountEmail}`;
   }
 }

@@ -25,7 +25,7 @@ export class CalendarHoldMirrorSyncUseCase {
     readonly logPort: LogPort,
   ) {}
 
-  execute(now: Date, ownDomain: string): void {
+  execute(now: Date, ownAccountEmail: string): void {
     let configuration: SyncConfiguration;
     try {
       configuration = this.loadConfiguration();
@@ -79,7 +79,7 @@ export class CalendarHoldMirrorSyncUseCase {
       hub,
       ownEvents,
       hubEvents,
-      ownDomain,
+      ownAccountEmail,
       configuration.meetingOkTitle,
       invalidHubIds,
       failures,
@@ -88,7 +88,7 @@ export class CalendarHoldMirrorSyncUseCase {
       own,
       ownEvents,
       hubEvents,
-      ownDomain,
+      ownAccountEmail,
       configuration,
       invalidOwnIds,
       failures,
@@ -100,7 +100,7 @@ export class CalendarHoldMirrorSyncUseCase {
     hub: CalendarRef,
     ownEvents: CalendarEvent[],
     hubEvents: CalendarEvent[],
-    ownDomain: string,
+    ownAccountEmail: string,
     meetingOkTitle: string,
     invalidIds: ReadonlySet<string>,
     failures: CalendarSyncFailureCollector,
@@ -109,13 +109,13 @@ export class CalendarHoldMirrorSyncUseCase {
       HoldPlaceholderReconciliation.computePushDesiredPlaceholders(
         ownEvents,
         hubEvents,
-        ownDomain,
+        ownAccountEmail,
         meetingOkTitle,
       );
     const existingAll =
       HoldPlaceholderReconciliation.selectPushExistingPlaceholders(
         hubEvents,
-        ownDomain,
+        ownAccountEmail,
       );
     const { kept, duplicates } =
       HoldPlaceholderReconciliation.separateDuplicateExistingPlaceholders(
@@ -135,7 +135,7 @@ export class CalendarHoldMirrorSyncUseCase {
     own: CalendarRef,
     ownEvents: CalendarEvent[],
     hubEvents: CalendarEvent[],
-    ownDomain: string,
+    ownAccountEmail: string,
     configuration: SyncConfiguration,
     invalidIds: ReadonlySet<string>,
     failures: CalendarSyncFailureCollector,
@@ -143,12 +143,16 @@ export class CalendarHoldMirrorSyncUseCase {
     const desired =
       HoldPlaceholderReconciliation.computePullDesiredPlaceholders(
         hubEvents,
-        ownDomain,
+        ownAccountEmail,
         configuration.meetingOkTag,
         configuration.meetingOkTitle,
       );
     const existing =
-      HoldPlaceholderReconciliation.selectPullExistingPlaceholders(ownEvents);
+      HoldPlaceholderReconciliation.selectPullExistingPlaceholders(
+        ownEvents,
+        configuration.meetingOkTitle,
+        ownAccountEmail,
+      );
     this.reconcilePlaceholders(
       { calendar: own, calendarLabel: 'own' },
       desired,

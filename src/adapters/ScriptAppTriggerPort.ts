@@ -16,4 +16,9 @@ export class ScriptAppTriggerPort implements TriggerPort {
       .everyMinutes(SYNC_INTERVAL_MINUTES)
       .create();
   }
+
+  replaceSyncTriggers(): void {
+    this.deleteSyncTriggers();
+    this.createSyncTrigger();
+  }
 }
