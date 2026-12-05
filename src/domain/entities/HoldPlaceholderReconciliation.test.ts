@@ -28,7 +28,7 @@ const timedEvent = (
     overrides.isDeclined ?? false,
   );
 
-const OWN_DOMAIN = 'example.com';
+const OWN_ACCOUNT_EMAIL = 'owner@example.com';
 const MEETING_OK_TAG = '#meeting-ok';
 const MEETING_OK_TITLE = 'Available for meeting';
 const START = new Date('2020-01-01T09:00:00Z');
@@ -50,12 +50,12 @@ describe('HoldPlaceholderReconciliation', () => {
           HoldPlaceholderReconciliation.computePushDesiredPlaceholders(
             [timedEvent('a', sourceTitle, START, END)],
             [],
-            OWN_DOMAIN,
+            OWN_ACCOUNT_EMAIL,
             MEETING_OK_TITLE,
           );
         expect(desired).toEqual([
           new HoldPlaceholder(
-            `${HOLD_TAG} ${OWN_DOMAIN} ${sourceTitle}`,
+            `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} ${sourceTitle}`,
             START,
             END,
           ),
@@ -70,14 +70,14 @@ describe('HoldPlaceholderReconciliation', () => {
           timedEvent('meeting-ok', MEETING_OK_TITLE, START, END),
           timedEvent('standup', 'Standup', START, END),
         ],
-        expectedTitles: [`${HOLD_TAG} ${OWN_DOMAIN} Standup`],
+        expectedTitles: [`${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`],
       },
     ])('$name', ({ ownEvents, expectedTitles }) => {
       const desired =
         HoldPlaceholderReconciliation.computePushDesiredPlaceholders(
           ownEvents,
           [],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
           MEETING_OK_TITLE,
         );
 
@@ -91,7 +91,7 @@ describe('HoldPlaceholderReconciliation', () => {
         HoldPlaceholderReconciliation.computePushDesiredPlaceholders(
           [timedEvent('a', 'Offsite', START, END, { isAllDay: true })],
           [],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
           MEETING_OK_TITLE,
         );
       expect(desired).toEqual([]);
@@ -102,7 +102,7 @@ describe('HoldPlaceholderReconciliation', () => {
         HoldPlaceholderReconciliation.computePushDesiredPlaceholders(
           [timedEvent('a', `${HOLD_TAG} other.com Meeting`, START, END)],
           [],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
           MEETING_OK_TITLE,
         );
       expect(desired).toEqual([]);
@@ -113,7 +113,7 @@ describe('HoldPlaceholderReconciliation', () => {
         HoldPlaceholderReconciliation.computePushDesiredPlaceholders(
           [timedEvent('a', 'Standup', START, END, { isDeclined: true })],
           [],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
           MEETING_OK_TITLE,
         );
       expect(desired).toEqual([]);
@@ -123,14 +123,14 @@ describe('HoldPlaceholderReconciliation', () => {
       {
         name: 'same title',
         titles: ['Alpha', 'Alpha'],
-        expectedTitles: [`${HOLD_TAG} ${OWN_DOMAIN} Alpha`],
+        expectedTitles: [`${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Alpha`],
       },
       {
         name: 'different titles',
         titles: ['Alpha', 'Beta'],
         expectedTitles: [
-          `${HOLD_TAG} ${OWN_DOMAIN} Alpha`,
-          `${HOLD_TAG} ${OWN_DOMAIN} Beta`,
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Alpha`,
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Beta`,
         ],
       },
     ])(
@@ -142,7 +142,7 @@ describe('HoldPlaceholderReconciliation', () => {
               timedEvent(String(index), title, START, END),
             ),
             [],
-            OWN_DOMAIN,
+            OWN_ACCOUNT_EMAIL,
             MEETING_OK_TITLE,
           );
         expect(desired).toEqual(
@@ -159,11 +159,15 @@ describe('HoldPlaceholderReconciliation', () => {
             timedEvent('b', 'Standup', START, END),
           ],
           [],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
           MEETING_OK_TITLE,
         );
       expect(desired).toEqual([
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+        new HoldPlaceholder(
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
+          START,
+          END,
+        ),
       ]);
     });
 
@@ -172,7 +176,7 @@ describe('HoldPlaceholderReconciliation', () => {
         HoldPlaceholderReconciliation.computePushDesiredPlaceholders(
           [timedEvent('a', 'Weekly scrum planning', START, END)],
           [timedEvent('h', 'Weekly scrum planning', START, END)],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
           MEETING_OK_TITLE,
         );
       expect(desired).toEqual([]);
@@ -190,11 +194,15 @@ describe('HoldPlaceholderReconciliation', () => {
               new Date('2020-01-01T10:30:00Z'),
             ),
           ],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
           MEETING_OK_TITLE,
         );
       expect(desired).toEqual([
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+        new HoldPlaceholder(
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
+          START,
+          END,
+        ),
       ]);
     });
 
@@ -203,11 +211,15 @@ describe('HoldPlaceholderReconciliation', () => {
         HoldPlaceholderReconciliation.computePushDesiredPlaceholders(
           [timedEvent('a', 'Standup', START, END)],
           [timedEvent('h', `${HOLD_TAG} other.com Standup`, START, END)],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
           MEETING_OK_TITLE,
         );
       expect(desired).toEqual([
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+        new HoldPlaceholder(
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
+          START,
+          END,
+        ),
       ]);
     });
 
@@ -216,11 +228,15 @@ describe('HoldPlaceholderReconciliation', () => {
         HoldPlaceholderReconciliation.computePushDesiredPlaceholders(
           [timedEvent('a', 'Standup', START, END)],
           [timedEvent('h', 'Standup', START, END, { isDeclined: true })],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
           MEETING_OK_TITLE,
         );
       expect(desired).toEqual([
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+        new HoldPlaceholder(
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
+          START,
+          END,
+        ),
       ]);
     });
   });
@@ -230,7 +246,7 @@ describe('HoldPlaceholderReconciliation', () => {
       const desired =
         HoldPlaceholderReconciliation.computePullDesiredPlaceholders(
           [timedEvent('a', 'External Sync', START, END)],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
           MEETING_OK_TAG,
           MEETING_OK_TITLE,
         );
@@ -241,7 +257,7 @@ describe('HoldPlaceholderReconciliation', () => {
       const desired =
         HoldPlaceholderReconciliation.computePullDesiredPlaceholders(
           [timedEvent('a', `Coffee chat ${MEETING_OK_TAG}`, START, END)],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
           MEETING_OK_TAG,
           MEETING_OK_TITLE,
         );
@@ -254,7 +270,7 @@ describe('HoldPlaceholderReconciliation', () => {
       const desired =
         HoldPlaceholderReconciliation.computePullDesiredPlaceholders(
           [timedEvent('a', 'External Sync', START, END, { isAllDay: true })],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
           MEETING_OK_TAG,
           MEETING_OK_TITLE,
         );
@@ -264,8 +280,8 @@ describe('HoldPlaceholderReconciliation', () => {
     it('skips this domain own holds already present on the hub', () => {
       const desired =
         HoldPlaceholderReconciliation.computePullDesiredPlaceholders(
-          [timedEvent('a', `${HOLD_TAG} ${OWN_DOMAIN}`, START, END)],
-          OWN_DOMAIN,
+          [timedEvent('a', `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL}`, START, END)],
+          OWN_ACCOUNT_EMAIL,
           MEETING_OK_TAG,
           MEETING_OK_TITLE,
         );
@@ -276,7 +292,7 @@ describe('HoldPlaceholderReconciliation', () => {
       const desired =
         HoldPlaceholderReconciliation.computePullDesiredPlaceholders(
           [timedEvent('a', `${HOLD_TAG} other.com Standup`, START, END)],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
           MEETING_OK_TAG,
           MEETING_OK_TITLE,
         );
@@ -287,7 +303,7 @@ describe('HoldPlaceholderReconciliation', () => {
       const desired =
         HoldPlaceholderReconciliation.computePullDesiredPlaceholders(
           [timedEvent('a', 'External Sync', START, END, { isDeclined: true })],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
           MEETING_OK_TAG,
           MEETING_OK_TITLE,
         );
@@ -298,7 +314,7 @@ describe('HoldPlaceholderReconciliation', () => {
       const desired =
         HoldPlaceholderReconciliation.computePullDesiredPlaceholders(
           [timedEvent('a', `${PREP_TAG} Standup`, START, END)],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
           MEETING_OK_TAG,
           MEETING_OK_TITLE,
         );
@@ -309,7 +325,7 @@ describe('HoldPlaceholderReconciliation', () => {
       const desired =
         HoldPlaceholderReconciliation.computePullDesiredPlaceholders(
           [timedEvent('a', `${SUMMARY_TAG} Standup`, START, END)],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
           MEETING_OK_TAG,
           MEETING_OK_TITLE,
         );
@@ -320,7 +336,7 @@ describe('HoldPlaceholderReconciliation', () => {
       const desired =
         HoldPlaceholderReconciliation.computePullDesiredPlaceholders(
           [timedEvent('a', `${LEGACY_PREP_TAG} Standup`, START, END)],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
           MEETING_OK_TAG,
           MEETING_OK_TITLE,
         );
@@ -331,7 +347,7 @@ describe('HoldPlaceholderReconciliation', () => {
       const desired =
         HoldPlaceholderReconciliation.computePullDesiredPlaceholders(
           [timedEvent('a', `${LEGACY_SUMMARY_TAG} Standup`, START, END)],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
           MEETING_OK_TAG,
           MEETING_OK_TITLE,
         );
@@ -345,7 +361,7 @@ describe('HoldPlaceholderReconciliation', () => {
             timedEvent('a', 'External Sync', START, END),
             timedEvent('b', 'Other Sync', START, END),
           ],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
           MEETING_OK_TAG,
           MEETING_OK_TITLE,
         );
@@ -354,20 +370,71 @@ describe('HoldPlaceholderReconciliation', () => {
   });
 
   describe('selectPushExistingPlaceholders', () => {
+    it('does not claim another account on the same domain or a longer domain', () => {
+      const existing =
+        HoldPlaceholderReconciliation.selectPushExistingPlaceholders(
+          [
+            timedEvent(
+              'same-domain',
+              `${HOLD_TAG} other@example.com Standup`,
+              START,
+              END,
+            ),
+            timedEvent(
+              'longer-domain',
+              `${HOLD_TAG} owner@example.com.au Standup`,
+              START,
+              END,
+            ),
+            timedEvent(
+              'own',
+              `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
+              START,
+              END,
+            ),
+          ],
+          OWN_ACCOUNT_EMAIL,
+        );
+
+      expect(existing.map((placeholder) => placeholder.id)).toEqual(['own']);
+    });
+
+    it('selects legacy own-domain placeholders for migration', () => {
+      const existing =
+        HoldPlaceholderReconciliation.selectPushExistingPlaceholders(
+          [timedEvent('legacy', `${HOLD_TAG} example.com Standup`, START, END)],
+          OWN_ACCOUNT_EMAIL,
+        );
+
+      expect(existing).toEqual([
+        new ExistingHoldPlaceholder(
+          'legacy',
+          `${HOLD_TAG} example.com Standup`,
+          START,
+          END,
+        ),
+      ]);
+    });
+
     it('selects only hub events whose title starts with this domain hold prefix', () => {
       const existing =
         HoldPlaceholderReconciliation.selectPushExistingPlaceholders(
           [
-            timedEvent('a', `${HOLD_TAG} ${OWN_DOMAIN}`, START, END),
+            timedEvent(
+              'a',
+              `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
+              START,
+              END,
+            ),
             timedEvent('b', `${HOLD_TAG} other.com Standup`, START, END),
             timedEvent('c', 'External Sync', START, END),
           ],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
         );
       expect(existing).toEqual([
         new ExistingHoldPlaceholder(
           'a',
-          `${HOLD_TAG} ${OWN_DOMAIN}`,
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
           START,
           END,
         ),
@@ -378,21 +445,31 @@ describe('HoldPlaceholderReconciliation', () => {
       const existing =
         HoldPlaceholderReconciliation.selectPushExistingPlaceholders(
           [
-            timedEvent('a', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
-            timedEvent('b', `${HOLD_TAG} ${OWN_DOMAIN}`, START, END),
+            timedEvent(
+              'a',
+              `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
+              START,
+              END,
+            ),
+            timedEvent(
+              'b',
+              `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Other`,
+              START,
+              END,
+            ),
           ],
-          OWN_DOMAIN,
+          OWN_ACCOUNT_EMAIL,
         );
       expect(existing).toEqual([
         new ExistingHoldPlaceholder(
           'a',
-          `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
           START,
           END,
         ),
         new ExistingHoldPlaceholder(
           'b',
-          `${HOLD_TAG} ${OWN_DOMAIN}`,
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Other`,
           START,
           END,
         ),
@@ -411,6 +488,38 @@ describe('HoldPlaceholderReconciliation', () => {
         new ExistingHoldPlaceholder('a', HOLD_TAG, START, END),
       ]);
     });
+
+    it('selects the configured meeting-ok title as an existing placeholder', () => {
+      const existing =
+        HoldPlaceholderReconciliation.selectPullExistingPlaceholders(
+          [timedEvent('meeting-ok', MEETING_OK_TITLE, START, END)],
+          MEETING_OK_TITLE,
+        );
+
+      expect(existing).toEqual([
+        new ExistingHoldPlaceholder('meeting-ok', MEETING_OK_TITLE, START, END),
+      ]);
+    });
+
+    it('does not select new or legacy own hub prefixes as pull placeholders', () => {
+      const existing =
+        HoldPlaceholderReconciliation.selectPullExistingPlaceholders(
+          [
+            timedEvent(
+              'new',
+              `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
+              START,
+              END,
+            ),
+            timedEvent('legacy', `${HOLD_TAG} example.com Standup`, START, END),
+            timedEvent('plain', HOLD_TAG, START, END),
+          ],
+          MEETING_OK_TITLE,
+          OWN_ACCOUNT_EMAIL,
+        );
+
+      expect(existing.map((placeholder) => placeholder.id)).toEqual(['plain']);
+    });
   });
 
   describe('reconcile', () => {
@@ -426,7 +535,7 @@ describe('HoldPlaceholderReconciliation', () => {
     it('deletes stale existing placeholders no longer desired', () => {
       const stale = new ExistingHoldPlaceholder(
         'stale',
-        `${HOLD_TAG} ${OWN_DOMAIN} Old`,
+        `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Old`,
         START,
         END,
       );
@@ -437,12 +546,16 @@ describe('HoldPlaceholderReconciliation', () => {
 
     it('keeps a placeholder that already exists with the same start, end, and title', () => {
       const desired = [
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Team sync`, START, END),
+        new HoldPlaceholder(
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Team sync`,
+          START,
+          END,
+        ),
       ];
       const existing = [
         new ExistingHoldPlaceholder(
           'keep',
-          `${HOLD_TAG} ${OWN_DOMAIN} Team sync`,
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Team sync`,
           START,
           END,
         ),
@@ -454,11 +567,15 @@ describe('HoldPlaceholderReconciliation', () => {
 
     it('migrates a legacy domain-only placeholder to the titled placeholder', () => {
       const desired = [
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Team sync`, START, END),
+        new HoldPlaceholder(
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Team sync`,
+          START,
+          END,
+        ),
       ];
       const legacy = new ExistingHoldPlaceholder(
         'legacy',
-        `${HOLD_TAG} ${OWN_DOMAIN}`,
+        `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL}`,
         START,
         END,
       );
@@ -469,19 +586,19 @@ describe('HoldPlaceholderReconciliation', () => {
 
     it('treats a title change as a stale delete plus a fresh create', () => {
       const desired = [
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} New`, START, END),
+        new HoldPlaceholder(`${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} New`, START, END),
       ];
       const existing = [
         new ExistingHoldPlaceholder(
           'old',
-          `${HOLD_TAG} ${OWN_DOMAIN} Old`,
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Old`,
           START,
           END,
         ),
       ];
       const result = HoldPlaceholderReconciliation.reconcile(desired, existing);
       expect(result.toCreate).toEqual([
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} New`, START, END),
+        new HoldPlaceholder(`${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} New`, START, END),
       ]);
       expect(result.toDelete).toEqual([existing[0]]);
     });
@@ -551,7 +668,7 @@ describe('HoldPlaceholderReconciliation.separateDuplicateExistingPlaceholders', 
         name: 'distinct titles are distinct keys',
         existing: [
           placeholder('a', HOLD_TAG, T1),
-          placeholder('b', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, T1),
+          placeholder('b', `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`, T1),
         ],
         keptIds: ['a', 'b'],
         duplicateIds: [],
