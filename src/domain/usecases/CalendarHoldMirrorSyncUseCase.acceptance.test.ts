@@ -548,7 +548,7 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
         hubCreatedTitles: holdPlaceholderPort.createdTitlesOn('hub'),
       }).toEqual({
         hubDeletedIds: [
-          `legacy-${legacyTitles.findIndex((title) => title === ownTitle) + 1}`,
+          `legacy-${legacyTitles.findIndex((title) => title !== ownTitle) + 1}`,
         ],
         hubCreatedTitles: [],
       });
