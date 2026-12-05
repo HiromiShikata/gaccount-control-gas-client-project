@@ -31,6 +31,9 @@ const placeholderTitle = (domain: string, sourceTitle: string): string =>
 const legacyPlaceholderTitle = (sourceTitle: string): string =>
   `${HOLD_TAG} ${OWN_DOMAIN} ${sourceTitle}`;
 
+const titlelessLegacyPlaceholderTitle = (): string =>
+  `${HOLD_TAG} ${OWN_DOMAIN}`;
+
 const hubPlaceholder = (
   id: string,
   domain: string,
@@ -306,6 +309,17 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
         expectedHubDeletedIds: [],
       },
       {
+        name: 'keeps another account same-domain legacy titled placeholders',
+        ownEvents: [ownSourceEvent('own-standup')],
+        hubEvents: [
+          hubPlaceholderTitled(
+            'other-legacy',
+            legacyPlaceholderTitle('Other account meeting'),
+          ),
+        ],
+        expectedHubDeletedIds: [],
+      },
+      {
         name: 'deletes only this account duplicates and leaves duplicated placeholders of another account',
         ownEvents: [ownSourceEvent('own-standup')],
         hubEvents: [
@@ -416,10 +430,12 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
       ]);
     });
 
-    it('replaces a title-less hub placeholder with the source event title', () => {
+    it('replaces a matching legacy titled hub placeholder with the source event title', () => {
       const { calendarPort, holdPlaceholderPort } = runSync({
         own: [ownSourceEvent('own-standup')],
-        hub: [hubPlaceholderTitled('evt-1', legacyPlaceholderTitle('Legacy'))],
+        hub: [
+          hubPlaceholderTitled('evt-1', legacyPlaceholderTitle(SOURCE_TITLE)),
+        ],
       });
 
       expect({
@@ -454,7 +470,7 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
       const { calendarPort, holdPlaceholderPort } = runSync({
         own: [ownSourceEvent('own-meeting', sourceTitle)],
         hub: [
-          hubPlaceholderTitled('legacy-1', legacyPlaceholderTitle('Legacy')),
+          hubPlaceholderTitled('legacy-1', legacyPlaceholderTitle(sourceTitle)),
         ],
       });
 
@@ -469,17 +485,39 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
   });
 
   describe('migration of orphan legacy placeholders', () => {
-    it('deletes a legacy placeholder whose source event no longer exists by id and creates nothing for it', () => {
+    it('keeps a titled legacy placeholder whose source event no longer exists', () => {
       const { calendarPort, holdPlaceholderPort } = runSync({
         own: [],
-        hub: [hubPlaceholder('legacy-gone', OWN_ACCOUNT_EMAIL, 'Gone')],
+        hub: [
+          hubPlaceholderTitled('legacy-gone', legacyPlaceholderTitle('Gone')),
+        ],
       });
 
       expect({
         hubDeletedIds: calendarPort.deletedIdsOn('hub'),
         hubCreatedTitles: holdPlaceholderPort.createdTitlesOn('hub'),
       }).toEqual({
-        hubDeletedIds: ['legacy-gone'],
+        hubDeletedIds: [],
+        hubCreatedTitles: [],
+      });
+    });
+
+    it('deletes the exact title-less legacy placeholder', () => {
+      const { calendarPort, holdPlaceholderPort } = runSync({
+        own: [],
+        hub: [
+          hubPlaceholderTitled(
+            'legacy-titleless',
+            titlelessLegacyPlaceholderTitle(),
+          ),
+        ],
+      });
+
+      expect({
+        hubDeletedIds: calendarPort.deletedIdsOn('hub'),
+        hubCreatedTitles: holdPlaceholderPort.createdTitlesOn('hub'),
+      }).toEqual({
+        hubDeletedIds: ['legacy-titleless'],
         hubCreatedTitles: [],
       });
     });
@@ -510,14 +548,14 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
         hubCreatedTitles: holdPlaceholderPort.createdTitlesOn('hub'),
       }).toEqual({
         hubDeletedIds: [
-          `legacy-${legacyTitles.findIndex((title) => title !== ownTitle) + 1}`,
+          `legacy-${legacyTitles.findIndex((title) => title === ownTitle) + 1}`,
         ],
         hubCreatedTitles: [],
       });
     });
   });
 
-  describe('pull direction for new-format and other-domain holds', () => {
+  describe('pull direction for new-format and legacy holds', () => {
     it.each([
       {
         name: 'does not mirror the own domain new-format placeholder back to the own calendar',
@@ -528,6 +566,16 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
         name: 'mirrors another domain hold as a plain hold',
         hubTitle: `${HOLD_TAG} other.com Standup`,
         expectedOwnCreatedTitles: [HOLD_TAG],
+      },
+      {
+        name: 'does not mirror the own domain legacy titled placeholder',
+        hubTitle: legacyPlaceholderTitle(SOURCE_TITLE),
+        expectedOwnCreatedTitles: [],
+      },
+      {
+        name: 'does not mirror the own domain title-less legacy placeholder',
+        hubTitle: titlelessLegacyPlaceholderTitle(),
+        expectedOwnCreatedTitles: [],
       },
     ])('$name', ({ hubTitle, expectedOwnCreatedTitles }) => {
       const { holdPlaceholderPort } = runSync({

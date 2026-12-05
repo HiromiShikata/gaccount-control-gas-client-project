@@ -288,6 +288,22 @@ describe('HoldPlaceholderReconciliation', () => {
       expect(desired).toEqual([]);
     });
 
+    it.each([
+      `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
+      `${HOLD_TAG} example.com Standup`,
+      `${HOLD_TAG} example.com`,
+    ])('does not mirror %s onto the own calendar', (title) => {
+      const desired =
+        HoldPlaceholderReconciliation.computePullDesiredPlaceholders(
+          [timedEvent('a', title, START, END)],
+          OWN_ACCOUNT_EMAIL,
+          MEETING_OK_TAG,
+          MEETING_OK_TITLE,
+        );
+
+      expect(desired).toEqual([]);
+    });
+
     it('mirrors holds belonging to other domains as plain holds', () => {
       const desired =
         HoldPlaceholderReconciliation.computePullDesiredPlaceholders(
@@ -394,6 +410,7 @@ describe('HoldPlaceholderReconciliation', () => {
             ),
           ],
           OWN_ACCOUNT_EMAIL,
+          [timedEvent('own', 'Standup', START, END)],
         );
 
       expect(existing.map((placeholder) => placeholder.id)).toEqual(['own']);
@@ -404,6 +421,7 @@ describe('HoldPlaceholderReconciliation', () => {
         HoldPlaceholderReconciliation.selectPushExistingPlaceholders(
           [timedEvent('legacy', `${HOLD_TAG} example.com Standup`, START, END)],
           OWN_ACCOUNT_EMAIL,
+          [timedEvent('own', 'Standup', START, END)],
         );
 
       expect(existing).toEqual([
@@ -416,7 +434,7 @@ describe('HoldPlaceholderReconciliation', () => {
       ]);
     });
 
-    it('selects only hub events whose title starts with this domain hold prefix', () => {
+    it('selects new-format placeholders and matching legacy placeholders only', () => {
       const existing =
         HoldPlaceholderReconciliation.selectPushExistingPlaceholders(
           [
@@ -430,6 +448,7 @@ describe('HoldPlaceholderReconciliation', () => {
             timedEvent('c', 'External Sync', START, END),
           ],
           OWN_ACCOUNT_EMAIL,
+          [timedEvent('own', 'Standup', START, END)],
         );
       expect(existing).toEqual([
         new ExistingHoldPlaceholder(
@@ -441,7 +460,7 @@ describe('HoldPlaceholderReconciliation', () => {
       ]);
     });
 
-    it('also selects legacy own-domain placeholders so they can be migrated', () => {
+    it('keeps same-domain legacy placeholders that match no own event', () => {
       const existing =
         HoldPlaceholderReconciliation.selectPushExistingPlaceholders(
           [
@@ -451,14 +470,10 @@ describe('HoldPlaceholderReconciliation', () => {
               START,
               END,
             ),
-            timedEvent(
-              'b',
-              `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Other`,
-              START,
-              END,
-            ),
+            timedEvent('b', `${HOLD_TAG} example.com Other`, START, END),
           ],
           OWN_ACCOUNT_EMAIL,
+          [timedEvent('own', 'Standup', START, END)],
         );
       expect(existing).toEqual([
         new ExistingHoldPlaceholder(
@@ -467,9 +482,59 @@ describe('HoldPlaceholderReconciliation', () => {
           START,
           END,
         ),
+      ]);
+    });
+
+    it.each([
+      {
+        name: 'all-day event',
+        ownEvents: [
+          timedEvent('own', 'Standup', START, END, { isAllDay: true }),
+        ],
+      },
+      {
+        name: 'hold-tagged event',
+        ownEvents: [timedEvent('own', `${HOLD_TAG} Standup`, START, END)],
+      },
+      {
+        name: 'declined event',
+        ownEvents: [
+          timedEvent('own', 'Standup', START, END, { isDeclined: true }),
+        ],
+      },
+    ])(
+      'does not claim a legacy title matched only by a filtered $name',
+      ({ ownEvents }) => {
+        const existing =
+          HoldPlaceholderReconciliation.selectPushExistingPlaceholders(
+            [
+              timedEvent(
+                'legacy',
+                `${HOLD_TAG} example.com Standup`,
+                START,
+                END,
+              ),
+            ],
+            OWN_ACCOUNT_EMAIL,
+            ownEvents,
+          );
+
+        expect(existing).toEqual([]);
+      },
+    );
+
+    it('claims the exact title-less legacy placeholder for the account domain', () => {
+      const existing =
+        HoldPlaceholderReconciliation.selectPushExistingPlaceholders(
+          [timedEvent('legacy', `${HOLD_TAG} example.com`, START, END)],
+          OWN_ACCOUNT_EMAIL,
+          [],
+        );
+
+      expect(existing).toEqual([
         new ExistingHoldPlaceholder(
-          'b',
-          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Other`,
+          'legacy',
+          `${HOLD_TAG} example.com`,
           START,
           END,
         ),
