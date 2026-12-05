@@ -20,7 +20,10 @@ now + `SYNC_DAYS` days:
   events with the same start, end and title collapse to one placeholder.
   Legacy titled placeholders matching one of the account's own eligible events
   are removed by the next run, and the titled placeholder is created in their
-  place. Other accounts' legacy titled placeholders are left to their owners.
+  place. Other accounts' legacy titled placeholders are retained unless their
+  title and start/end match an eligible event of this account; matching
+  placeholders are replaced, and the other account recreates them on its next
+  run.
   Hub placeholders are owned by the full account email, so accounts on the same
   domain do not claim one another's current placeholders. Hub
   placeholders are created with visibility private so
