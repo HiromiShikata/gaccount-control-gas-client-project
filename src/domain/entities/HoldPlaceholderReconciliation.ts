@@ -98,26 +98,12 @@ export class HoldPlaceholderReconciliation {
 
   static selectPullExistingPlaceholders(
     ownEvents: CalendarEvent[],
-    meetingOkTitle?: string,
-    ownAccountEmail?: string,
+    meetingOkTitle: string,
   ): ExistingHoldPlaceholder[] {
-    const ownHoldPrefixes =
-      ownAccountEmail === undefined
-        ? []
-        : HoldPlaceholderReconciliation.ownHoldPrefixes(ownAccountEmail);
-    const ownHoldTitles =
-      ownAccountEmail === undefined
-        ? []
-        : [HoldPlaceholderReconciliation.ownHoldTitle(ownAccountEmail)];
     return ownEvents
       .filter(
         (event) =>
-          event.title === meetingOkTitle ||
-          (event.title.startsWith(HOLD_TAG) &&
-            !ownHoldTitles.includes(event.title) &&
-            !ownHoldPrefixes.some((prefix) =>
-              prefix === null ? false : event.title.startsWith(prefix),
-            )),
+          event.title === meetingOkTitle || event.title.startsWith(HOLD_TAG),
       )
       .map(
         (event) =>

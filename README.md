@@ -145,8 +145,8 @@ distribute, on every push to `main` and on manual dispatch. It sends a
 `repository_dispatch` and nothing else, so this repository holds no client
 credential, no client script id, and no list of clients.
 
-The separate private deployment project checks this repository out at `main`, builds it, and
-pushes the bundle to each client Apps Script project listed in its
+The separate private deployment project checks this repository out at `main`, builds
+it, and pushes the bundle to each client Apps Script project listed in its
 `clients.json`. Each client is a separate matrix job, so one failing account
 does not stop the others.
 

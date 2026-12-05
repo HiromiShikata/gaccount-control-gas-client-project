@@ -151,7 +151,6 @@ export class CalendarHoldMirrorSyncUseCase {
       HoldPlaceholderReconciliation.selectPullExistingPlaceholders(
         ownEvents,
         configuration.meetingOkTitle,
-        ownAccountEmail,
       );
     this.reconcilePlaceholders(
       { calendar: own, calendarLabel: 'own' },
