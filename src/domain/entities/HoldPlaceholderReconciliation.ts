@@ -81,7 +81,7 @@ export class HoldPlaceholderReconciliation {
     hubEvents: CalendarEvent[],
     ownAccountEmail: string,
     ownEvents: CalendarEvent[],
-    meetingOkTitle = '',
+    meetingOkTitle: string,
   ): ExistingHoldPlaceholder[] {
     const ownHoldPrefix =
       HoldPlaceholderReconciliation.ownHoldPrefix(ownAccountEmail);
@@ -106,7 +106,6 @@ export class HoldPlaceholderReconciliation {
           event.title ===
             HoldPlaceholderReconciliation.ownHoldTitle(ownAccountEmail) ||
           event.title.startsWith(ownHoldPrefix) ||
-          event.title === legacyOwnHoldTitle ||
           (legacyOwnHoldPrefix !== null &&
             matchingLegacyKeys.has(
               `${event.title}_${event.startAt.getTime()}_${event.endAt.getTime()}`,
