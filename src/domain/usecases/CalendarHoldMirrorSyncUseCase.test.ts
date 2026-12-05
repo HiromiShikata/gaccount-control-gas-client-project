@@ -4,7 +4,7 @@ import { HoldPlaceholder } from '../entities/HoldPlaceholder';
 import { HOLD_TAG } from '../entities/HoldPlaceholderReconciliation';
 import { CalendarHoldMirrorSyncUseCase } from './CalendarHoldMirrorSyncUseCase';
 
-const OWN_DOMAIN = 'example.com';
+const OWN_ACCOUNT_EMAIL = 'owner@example.com';
 const HUB_CALENDAR_ID = 'hub-calendar-id';
 const NOW = new Date('2020-01-01T00:00:00Z');
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
@@ -90,6 +90,25 @@ const createMocks = (
 
 describe('CalendarHoldMirrorSyncUseCase', () => {
   describe('execute', () => {
+    it('does not recreate an own meeting-ok placeholder that already exists', () => {
+      const { useCase, holdPlaceholderPort, calendarPort } = createMocks({
+        own: [event('own-meeting-ok', CONFIG.MEETING_OK_TITLE, START, END)],
+        hub: [
+          event(
+            'hub-meeting-ok',
+            `Customer ${CONFIG.MEETING_OK_TAG}`,
+            START,
+            END,
+          ),
+        ],
+      });
+
+      useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
+
+      expect(holdPlaceholderPort.createHoldPlaceholder.mock.calls).toEqual([]);
+      expect(calendarPort.deleteEvent.mock.calls).toEqual([]);
+    });
+
     it('pushes own events to the hub and pulls hub events to the own calendar', () => {
       const standupStart = new Date('2020-01-01T09:00:00Z');
       const standupEnd = new Date('2020-01-01T09:30:00Z');
@@ -110,14 +129,14 @@ describe('CalendarHoldMirrorSyncUseCase', () => {
             event('hub-external', 'External Sync', externalStart, externalEnd),
             event(
               'hub-oldtitle',
-              `${HOLD_TAG} ${OWN_DOMAIN} OldTitle`,
+              `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} OldTitle`,
               stalePushStart,
               stalePushEnd,
             ),
           ],
         });
 
-      useCase.execute(NOW, OWN_DOMAIN);
+      useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
       expect(calendarPort.deleteEvent.mock.calls).toEqual([
         [HUB, 'hub-oldtitle'],
@@ -127,7 +146,7 @@ describe('CalendarHoldMirrorSyncUseCase', () => {
         [
           HUB,
           new HoldPlaceholder(
-            `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+            `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
             standupStart,
             standupEnd,
           ),
@@ -150,7 +169,7 @@ describe('CalendarHoldMirrorSyncUseCase', () => {
           },
         );
 
-      useCase.execute(NOW, OWN_DOMAIN);
+      useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
       expect(calendarPort.listTimedEvents.mock.calls).toEqual([]);
       expect(
@@ -168,7 +187,7 @@ describe('CalendarHoldMirrorSyncUseCase', () => {
           { config: { ...CONFIG, SYNC_DAYS: 'abc' } },
         );
 
-      useCase.execute(NOW, OWN_DOMAIN);
+      useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
       expect(calendarPort.listTimedEvents.mock.calls).toEqual([]);
       expect(
@@ -182,7 +201,7 @@ describe('CalendarHoldMirrorSyncUseCase', () => {
         createMocks({ own: [], hub: [] });
       calendarPort.exists.mockReturnValue(false);
 
-      useCase.execute(NOW, OWN_DOMAIN);
+      useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
       expect(calendarPort.listTimedEvents.mock.calls).toEqual([]);
       expect(
@@ -199,7 +218,7 @@ describe('CalendarHoldMirrorSyncUseCase', () => {
         hub: [event('hub-event', 'Hub meeting', START, END)],
       });
 
-      useCase.execute(NOW, OWN_DOMAIN);
+      useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
       const enumeratedCalendarTypes =
         calendarPort.listTimedEvents.mock.calls.map(
@@ -214,7 +233,7 @@ describe('CalendarHoldMirrorSyncUseCase', () => {
         hub: [event('hub-direct-invite', 'Weekly scrum planning', START, END)],
       });
 
-      useCase.execute(NOW, OWN_DOMAIN);
+      useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
       const pushedToHubCalls =
         holdPlaceholderPort.createHoldPlaceholder.mock.calls.filter(
@@ -233,20 +252,20 @@ describe('CalendarHoldMirrorSyncUseCase hold placeholder duplicates', () => {
       hub: [
         event(
           'hub-placeholder-b',
-          `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
           START,
           END,
         ),
         event(
           'hub-placeholder-a',
-          `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
           START,
           END,
         ),
       ],
     });
 
-    useCase.execute(NOW, OWN_DOMAIN);
+    useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
     expect(calendarPort.deleteEvent.mock.calls).toEqual([
       [HUB, 'hub-placeholder-b'],
@@ -267,7 +286,7 @@ describe('CalendarHoldMirrorSyncUseCase hold placeholder duplicates', () => {
       hub: [event('hub-external', 'External Sync', START, END)],
     });
 
-    useCase.execute(NOW, OWN_DOMAIN);
+    useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
     expect(calendarPort.deleteEvent.mock.calls).toEqual([]);
     expect(holdPlaceholderPort.createHoldPlaceholder.mock.calls).toEqual([]);
@@ -282,7 +301,7 @@ describe('CalendarHoldMirrorSyncUseCase hold placeholder duplicates', () => {
       hub: [],
     });
 
-    useCase.execute(NOW, OWN_DOMAIN);
+    useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
     expect(calendarPort.deleteEvent.mock.calls).toEqual([
       [OWN, 'own-hold-a'],
@@ -296,20 +315,20 @@ describe('CalendarHoldMirrorSyncUseCase hold placeholder duplicates', () => {
       hub: [
         event(
           'hub-placeholder-a',
-          `${HOLD_TAG} ${OWN_DOMAIN} Gone`,
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Gone`,
           START,
           END,
         ),
         event(
           'hub-placeholder-b',
-          `${HOLD_TAG} ${OWN_DOMAIN} Gone`,
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Gone`,
           START,
           END,
         ),
       ],
     });
 
-    useCase.execute(NOW, OWN_DOMAIN);
+    useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
     expect(calendarPort.deleteEvent.mock.calls).toEqual([
       [HUB, 'hub-placeholder-a'],
@@ -322,7 +341,7 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
   it('requests the reminder listing for the own and the hub calendar over the sync window', () => {
     const { useCase, holdPlaceholderPort } = createMocks({ own: [], hub: [] });
 
-    useCase.execute(NOW, OWN_DOMAIN);
+    useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
     expect(
       holdPlaceholderPort.listICalUidsWithInvalidReminders.mock.calls,
@@ -346,7 +365,7 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
       hub: [
         event(
           'hub-placeholder',
-          `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
           START,
           END,
         ),
@@ -354,7 +373,7 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
       ],
     });
 
-    useCase.execute(NOW, OWN_DOMAIN);
+    useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
     expect(calendarPort.deleteEvent.mock.calls).toEqual([]);
     expect(holdPlaceholderPort.createHoldPlaceholder.mock.calls).toEqual([]);
@@ -379,7 +398,7 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
       hubEvents: [
         event(
           'hub-placeholder',
-          `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
           START,
           END,
         ),
@@ -389,7 +408,11 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
       expectedCreates: [
         [
           HUB,
-          new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+          new HoldPlaceholder(
+            `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
+            START,
+            END,
+          ),
         ],
       ],
     },
@@ -407,7 +430,7 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
         { invalidIds },
       );
 
-      useCase.execute(NOW, OWN_DOMAIN);
+      useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
       expect(calendarPort.deleteEvent.mock.calls).toEqual(expectedDeletes);
       expect(holdPlaceholderPort.createHoldPlaceholder.mock.calls).toEqual(
@@ -427,7 +450,7 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
       { invalidIds: { own: ['own-hold'], hub: [] } },
     );
 
-    useCase.execute(NOW, OWN_DOMAIN);
+    useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
     const deleteOrder = calendarPort.deleteEvent.mock.invocationCallOrder[0];
     const createOrder =
@@ -449,13 +472,13 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
       hubEvents: [
         event(
           'hub-placeholder-a',
-          `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
           START,
           END,
         ),
         event(
           'hub-placeholder-b',
-          `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
           START,
           END,
         ),
@@ -469,7 +492,7 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
       { invalidIds },
     );
 
-    useCase.execute(NOW, OWN_DOMAIN);
+    useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
     expect(calendarPort.deleteEvent.mock.calls).toEqual(expectedDeletes);
     expect(holdPlaceholderPort.createHoldPlaceholder.mock.calls).toEqual([]);
@@ -485,7 +508,7 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
         hub: [
           event(
             'hub-placeholder',
-            `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+            `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
             START,
             END,
           ),
@@ -495,7 +518,7 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
       { invalidIds: { own: ['unrelated-own'], hub: ['hub-external'] } },
     );
 
-    useCase.execute(NOW, OWN_DOMAIN);
+    useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
     expect(calendarPort.deleteEvent.mock.calls).toEqual([]);
     expect(holdPlaceholderPort.createHoldPlaceholder.mock.calls).toEqual([]);
@@ -511,7 +534,7 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
         hub: [
           event(
             'hub-placeholder',
-            `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+            `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
             START,
             END,
           ),
@@ -528,11 +551,15 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
       },
     );
 
-    expect(() => useCase.execute(NOW, OWN_DOMAIN)).toThrow(/own-hold/);
+    expect(() => useCase.execute(NOW, OWN_ACCOUNT_EMAIL)).toThrow(/own-hold/);
     expect(holdPlaceholderPort.createHoldPlaceholder.mock.calls).toEqual([
       [
         HUB,
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+        new HoldPlaceholder(
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
+          START,
+          END,
+        ),
       ],
     ]);
     expect(calendarPort.deleteEvent.mock.calls).toEqual([
@@ -551,7 +578,7 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
         hub: [
           event(
             'hub-placeholder',
-            `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+            `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
             START,
             END,
           ),
@@ -568,13 +595,17 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
       },
     );
 
-    expect(() => useCase.execute(NOW, OWN_DOMAIN)).toThrow(
+    expect(() => useCase.execute(NOW, OWN_ACCOUNT_EMAIL)).toThrow(
       /2020-01-02T10:00:00\.000Z.*quota exceeded/,
     );
     expect(holdPlaceholderPort.createHoldPlaceholder.mock.calls).toEqual([
       [
         HUB,
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+        new HoldPlaceholder(
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
+          START,
+          END,
+        ),
       ],
       [OWN, new HoldPlaceholder(HOLD_TAG, MEETING_START, MEETING_END)],
     ]);
@@ -598,7 +629,7 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
       },
     );
 
-    expect(() => useCase.execute(NOW, OWN_DOMAIN)).toThrow(
+    expect(() => useCase.execute(NOW, OWN_ACCOUNT_EMAIL)).toThrow(
       /2020-01-01T09:00:00\.000Z.*quota exceeded/,
     );
     expect(holdPlaceholderPort.createHoldPlaceholder).toHaveBeenCalledTimes(2);
@@ -613,7 +644,7 @@ describe('CalendarHoldMirrorSyncUseCase invalid reminders on managed placeholder
       throw new Error('already deleted');
     });
 
-    expect(() => useCase.execute(NOW, OWN_DOMAIN)).toThrow(/stale-hold/);
+    expect(() => useCase.execute(NOW, OWN_ACCOUNT_EMAIL)).toThrow(/stale-hold/);
     expect(holdPlaceholderPort.createHoldPlaceholder).toHaveBeenCalledTimes(1);
   });
 });
@@ -646,7 +677,7 @@ const recordCalls = (
 };
 
 describe('CalendarHoldMirrorSyncUseCase listing failures', () => {
-  const OWN_HOLD_TITLE = `${HOLD_TAG} ${OWN_DOMAIN}`;
+  const OWN_HOLD_TITLE = `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL}`;
   const LATER_START = new Date('2020-01-03T10:00:00Z');
   const LATER_END = new Date('2020-01-03T11:00:00Z');
 
@@ -675,7 +706,11 @@ describe('CalendarHoldMirrorSyncUseCase listing failures', () => {
       expectedCreates: [
         [
           HUB,
-          new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+          new HoldPlaceholder(
+            `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
+            START,
+            END,
+          ),
         ],
         [OWN, new HoldPlaceholder(HOLD_TAG, LATER_START, LATER_END)],
       ],
@@ -691,7 +726,7 @@ describe('CalendarHoldMirrorSyncUseCase listing failures', () => {
       hubEvents: [
         event(
           'hub-placeholder',
-          `${HOLD_TAG} ${OWN_DOMAIN} Review`,
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Review`,
           MEETING_START,
           MEETING_END,
         ),
@@ -702,7 +737,11 @@ describe('CalendarHoldMirrorSyncUseCase listing failures', () => {
       expectedCreates: [
         [
           HUB,
-          new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+          new HoldPlaceholder(
+            `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
+            START,
+            END,
+          ),
         ],
         [OWN, new HoldPlaceholder(HOLD_TAG, LATER_START, LATER_END)],
       ],
@@ -733,7 +772,9 @@ describe('CalendarHoldMirrorSyncUseCase listing failures', () => {
         },
       );
 
-      expect(() => useCase.execute(NOW, OWN_DOMAIN)).toThrow(expectedMessage);
+      expect(() => useCase.execute(NOW, OWN_ACCOUNT_EMAIL)).toThrow(
+        expectedMessage,
+      );
       expect(calendarPort.deleteEvent.mock.calls).toEqual(expectedDeletes);
       expect(holdPlaceholderPort.createHoldPlaceholder.mock.calls).toHaveLength(
         expectedCreates.length,
@@ -757,10 +798,15 @@ describe('CalendarHoldMirrorSyncUseCase recreation order', () => {
           event('own-review', 'Review', MEETING_START, MEETING_END),
         ],
         hub: [
-          event('hub-x', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+          event(
+            'hub-x',
+            `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
+            START,
+            END,
+          ),
           event(
             'hub-y',
-            `${HOLD_TAG} ${OWN_DOMAIN} Review`,
+            `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Review`,
             MEETING_START,
             MEETING_END,
           ),
@@ -770,21 +816,25 @@ describe('CalendarHoldMirrorSyncUseCase recreation order', () => {
     );
     const calls = recordCalls({ calendarPort, holdPlaceholderPort });
 
-    useCase.execute(NOW, OWN_DOMAIN);
+    useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
     expect(calls).toEqual([
       ['deleteEvent', HUB, 'hub-x'],
       [
         'createHoldPlaceholder',
         HUB,
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+        new HoldPlaceholder(
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
+          START,
+          END,
+        ),
       ],
       ['deleteEvent', HUB, 'hub-y'],
       [
         'createHoldPlaceholder',
         HUB,
         new HoldPlaceholder(
-          `${HOLD_TAG} ${OWN_DOMAIN} Review`,
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Review`,
           MEETING_START,
           MEETING_END,
         ),
@@ -808,7 +858,7 @@ describe('CalendarHoldMirrorSyncUseCase recreation order', () => {
     );
     const calls = recordCalls({ calendarPort, holdPlaceholderPort });
 
-    useCase.execute(NOW, OWN_DOMAIN);
+    useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
     expect(calls).toEqual([
       ['deleteEvent', OWN, 'own-hold-x'],
@@ -835,7 +885,7 @@ describe('CalendarHoldMirrorSyncUseCase recreation order', () => {
     );
     const calls = recordCalls({ calendarPort, holdPlaceholderPort });
 
-    useCase.execute(NOW, OWN_DOMAIN);
+    useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
     const recreationSteps = calls.filter(
       (call) =>
@@ -862,10 +912,15 @@ describe('CalendarHoldMirrorSyncUseCase recreation order', () => {
           event('own-review', 'Review', MEETING_START, MEETING_END),
         ],
         hub: [
-          event('hub-x', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+          event(
+            'hub-x',
+            `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
+            START,
+            END,
+          ),
           event(
             'hub-y',
-            `${HOLD_TAG} ${OWN_DOMAIN} Review`,
+            `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Review`,
             MEETING_START,
             MEETING_END,
           ),
@@ -875,7 +930,7 @@ describe('CalendarHoldMirrorSyncUseCase recreation order', () => {
     );
     const calls = recordCalls({ calendarPort, holdPlaceholderPort }, 'hub-x');
 
-    expect(() => useCase.execute(NOW, OWN_DOMAIN)).toThrow(/hub-x/);
+    expect(() => useCase.execute(NOW, OWN_ACCOUNT_EMAIL)).toThrow(/hub-x/);
     expect(calls).toEqual([
       ['deleteEvent', HUB, 'hub-x'],
       ['deleteEvent', HUB, 'hub-y'],
@@ -883,7 +938,7 @@ describe('CalendarHoldMirrorSyncUseCase recreation order', () => {
         'createHoldPlaceholder',
         HUB,
         new HoldPlaceholder(
-          `${HOLD_TAG} ${OWN_DOMAIN} Review`,
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Review`,
           MEETING_START,
           MEETING_END,
         ),
@@ -901,18 +956,23 @@ describe('CalendarHoldMirrorSyncUseCase recreation order', () => {
         hub: [
           event(
             'hub-stale',
-            `${HOLD_TAG} ${OWN_DOMAIN}`,
+            `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL}`,
             STALE_START,
             STALE_END,
           ),
-          event('hub-invalid', `${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+          event(
+            'hub-invalid',
+            `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
+            START,
+            END,
+          ),
         ],
       },
       { invalidIds: { own: [], hub: ['hub-invalid'] } },
     );
     const calls = recordCalls({ calendarPort, holdPlaceholderPort });
 
-    useCase.execute(NOW, OWN_DOMAIN);
+    useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
     expect(calls).toEqual([
       ['deleteEvent', HUB, 'hub-stale'],
@@ -920,7 +980,7 @@ describe('CalendarHoldMirrorSyncUseCase recreation order', () => {
         'createHoldPlaceholder',
         HUB,
         new HoldPlaceholder(
-          `${HOLD_TAG} ${OWN_DOMAIN} Review`,
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Review`,
           MEETING_START,
           MEETING_END,
         ),
@@ -929,7 +989,11 @@ describe('CalendarHoldMirrorSyncUseCase recreation order', () => {
       [
         'createHoldPlaceholder',
         HUB,
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+        new HoldPlaceholder(
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
+          START,
+          END,
+        ),
       ],
     ]);
   });
@@ -951,14 +1015,14 @@ describe('CalendarHoldMirrorSyncUseCase recreation order', () => {
     );
     const calls = recordCalls({ calendarPort, holdPlaceholderPort });
 
-    useCase.execute(NOW, OWN_DOMAIN);
+    useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
 
     expect(calls).toEqual([
       [
         'createHoldPlaceholder',
         HUB,
         new HoldPlaceholder(
-          `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
           LATER_START,
           LATER_END,
         ),
@@ -986,13 +1050,13 @@ describe('CalendarHoldMirrorSyncUseCase duplicate delete failures', () => {
         hub: [
           event(
             'hub-placeholder-a',
-            `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+            `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
             START,
             END,
           ),
           event(
             'hub-placeholder-b',
-            `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+            `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
             START,
             END,
           ),
@@ -1006,7 +1070,9 @@ describe('CalendarHoldMirrorSyncUseCase duplicate delete failures', () => {
       'hub-placeholder-b',
     );
 
-    expect(() => useCase.execute(NOW, OWN_DOMAIN)).toThrow(/hub-placeholder-b/);
+    expect(() => useCase.execute(NOW, OWN_ACCOUNT_EMAIL)).toThrow(
+      /hub-placeholder-b/,
+    );
     expect(calls).toEqual([
       ['deleteEvent', HUB, 'hub-placeholder-b'],
       [
@@ -1024,13 +1090,13 @@ describe('CalendarHoldMirrorSyncUseCase duplicate delete failures', () => {
         hub: [
           event(
             'hub-placeholder-a',
-            `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+            `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
             START,
             END,
           ),
           event(
             'hub-placeholder-b',
-            `${HOLD_TAG} ${OWN_DOMAIN} Standup`,
+            `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
             START,
             END,
           ),
@@ -1040,14 +1106,18 @@ describe('CalendarHoldMirrorSyncUseCase duplicate delete failures', () => {
     );
     const calls = recordCalls({ calendarPort, holdPlaceholderPort });
 
-    expect(() => useCase.execute(NOW, OWN_DOMAIN)).not.toThrow();
+    expect(() => useCase.execute(NOW, OWN_ACCOUNT_EMAIL)).not.toThrow();
     expect(calls).toEqual([
       ['deleteEvent', HUB, 'hub-placeholder-b'],
       ['deleteEvent', HUB, 'hub-placeholder-a'],
       [
         'createHoldPlaceholder',
         HUB,
-        new HoldPlaceholder(`${HOLD_TAG} ${OWN_DOMAIN} Standup`, START, END),
+        new HoldPlaceholder(
+          `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
+          START,
+          END,
+        ),
       ],
     ]);
   });

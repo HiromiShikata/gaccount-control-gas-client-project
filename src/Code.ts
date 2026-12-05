@@ -31,7 +31,7 @@ function sync(): void {
     const configPort = new ScriptPropertiesConfigPort(
       PropertiesService.getScriptProperties(),
     );
-    const ownDomain = Session.getActiveUser().getEmail().split('@')[1];
+    const ownAccountEmail = Session.getActiveUser().getEmail();
     new CalendarSyncRunUseCase(
       new CalendarHoldMirrorSyncUseCase(
         calendarPort,
@@ -40,12 +40,12 @@ function sync(): void {
         logPort,
       ),
       new CalendarEventColorSyncUseCase(calendarPort, configPort, logPort),
-    ).execute(now, ownDomain);
+    ).execute(now, ownAccountEmail);
   });
 }
 
 function createTrigger(): void {
-  new ScriptAppTriggerPort().createSyncTrigger();
+  new ScriptAppTriggerPort().replaceSyncTriggers();
 }
 
 function setup(): void {
@@ -66,11 +66,13 @@ function setup(): void {
   );
 }
 
-declare const global: {
-  sync: typeof sync;
-  createTrigger: typeof createTrigger;
-  setup: typeof setup;
-};
+declare global {
+  var global: {
+    sync: typeof sync;
+    createTrigger: typeof createTrigger;
+    setup: typeof setup;
+  };
+}
 global.sync = sync;
 global.createTrigger = createTrigger;
 global.setup = setup;

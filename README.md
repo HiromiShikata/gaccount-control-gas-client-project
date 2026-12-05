@@ -13,24 +13,30 @@ now + `SYNC_DAYS` days:
 
 - Push: for each of the account's own timed events, skipping all-day events,
   events already tagged `[HOLD]`, and declined events, a placeholder titled
-  `[HOLD] {ownDomain} {originalTitle}` is reconciled onto the hub calendar.
+  `[HOLD] {accountEmail} {originalTitle}` is reconciled onto the hub calendar.
   The source event title is copied again so the hub shows what each meeting is;
   own events whose title is the configured meeting-ok title (the pull
   placeholders) are not pushed to the hub.
   events with the same start, end and title collapse to one placeholder.
-  Placeholders in the title-less format `[HOLD] {ownDomain}` from the previous
-  release are removed by the next run and the titled placeholder is created in
-  their place. Hub placeholders are created with visibility private so
+  Legacy titled placeholders matching one of the account's own eligible events
+  are removed by the next run, and the titled placeholder is created in their
+  place. Other accounts' legacy titled placeholders are retained unless their
+  title and start/end match an eligible event of this account; matching
+  placeholders are replaced, and the other account recreates them on its next
+  run.
+  Hub placeholders are owned by the full account email, so accounts on the same
+  domain do not claim one another's current placeholders. Hub
+  placeholders are created with visibility private so
   read-only sharees and the public free/busy principal see only busy, not the
   title. Each placeholder is created with reminders off and marked busy
   (opaque).
-- Pull: for each hub timed event, skipping all-day events, this domain's own
+- Pull: for each hub timed event, skipping all-day events, this account's own
   holds, and declined events, a `[HOLD]` placeholder is reconciled onto the
   account's own calendar. When the hub event title contains the configured
   meeting-ok tag, the configured meeting-ok placeholder title is used instead.
   Pull placeholders on the account's own calendar are unchanged.
 
-`{ownDomain}` is derived at runtime from the active user's email address.
+`{accountEmail}` is the active user's full email address.
 Reconciliation deletes stale placeholders and creates missing ones; the
 deduplication key is start time, end time, and title. On the hub, when several
 placeholders of this account share one key, the copy with the smallest event id
@@ -96,10 +102,8 @@ them, so running it again on a project that is already set up leaves exactly one
 Each client account needs its own credentials. One credential cannot serve
 several accounts, and no service account is involved, so a client whose
 organisation does not allow service accounts is still supported. The credentials
-and the client registry are held by the deployment project below, never by this
-repository, which is public.
-
-https://github.com/HiromiShikata/gaccount-control-gas-client-project-deployment
+and the client registry are held by a separate private deployment project, never
+by this public repository.
 
 The authorization the account grants MUST NOT include the `cloud-platform`
 scope. A Google Workspace whose administrator has set a Google Cloud session
@@ -145,10 +149,8 @@ distribute, on every push to `main` and on manual dispatch. It sends a
 `repository_dispatch` and nothing else, so this repository holds no client
 credential, no client script id, and no list of clients.
 
-https://github.com/HiromiShikata/gaccount-control-gas-client-project-deployment
-
-The deployment project checks this repository out at `main`, builds it, and
-pushes the bundle to each client Apps Script project listed in its
+The separate private deployment project checks this repository out at `main`, builds
+it, and pushes the bundle to each client Apps Script project listed in its
 `clients.json`. Each client is a separate matrix job, so one failing account
 does not stop the others.
 
