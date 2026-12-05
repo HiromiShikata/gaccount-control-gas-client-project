@@ -116,6 +116,8 @@ export class CalendarHoldMirrorSyncUseCase {
       HoldPlaceholderReconciliation.selectPushExistingPlaceholders(
         hubEvents,
         ownAccountEmail,
+        ownEvents,
+        meetingOkTitle,
       );
     const { kept, duplicates } =
       HoldPlaceholderReconciliation.separateDuplicateExistingPlaceholders(

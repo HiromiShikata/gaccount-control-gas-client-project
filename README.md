@@ -18,10 +18,12 @@ now + `SYNC_DAYS` days:
   own events whose title is the configured meeting-ok title (the pull
   placeholders) are not pushed to the hub.
   events with the same start, end and title collapse to one placeholder.
-  Placeholders in the title-less format `[HOLD] {domain}` from the previous
-  release are removed by the next run and the titled placeholder is created in
-  their place. Hub placeholders are owned by the full account email, so
-  accounts on the same domain do not claim one another's placeholders. Hub
+  Legacy titled placeholders matching one of the account's own eligible events
+  and title-less placeholders in the format `[HOLD] {domain}` from the previous
+  release are removed by the next run, and the titled placeholder is created in
+  their place. Other accounts' legacy titled placeholders are left to their
+  owners. Hub placeholders are owned by the full account email, so accounts on
+  the same domain do not claim one another's current placeholders. Hub
   placeholders are created with visibility private so
   read-only sharees and the public free/busy principal see only busy, not the
   title. Each placeholder is created with reminders off and marked busy
