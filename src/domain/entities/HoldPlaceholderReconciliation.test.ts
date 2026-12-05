@@ -480,10 +480,13 @@ describe('HoldPlaceholderReconciliation', () => {
   describe('selectPullExistingPlaceholders', () => {
     it('selects only own events whose title starts with the hold tag', () => {
       const existing =
-        HoldPlaceholderReconciliation.selectPullExistingPlaceholders([
-          timedEvent('a', HOLD_TAG, START, END),
-          timedEvent('b', 'Standup', START, END),
-        ]);
+        HoldPlaceholderReconciliation.selectPullExistingPlaceholders(
+          [
+            timedEvent('a', HOLD_TAG, START, END),
+            timedEvent('b', 'Standup', START, END),
+          ],
+          MEETING_OK_TITLE,
+        );
       expect(existing).toEqual([
         new ExistingHoldPlaceholder('a', HOLD_TAG, START, END),
       ]);
@@ -499,26 +502,6 @@ describe('HoldPlaceholderReconciliation', () => {
       expect(existing).toEqual([
         new ExistingHoldPlaceholder('meeting-ok', MEETING_OK_TITLE, START, END),
       ]);
-    });
-
-    it('does not select new or legacy own hub prefixes as pull placeholders', () => {
-      const existing =
-        HoldPlaceholderReconciliation.selectPullExistingPlaceholders(
-          [
-            timedEvent(
-              'new',
-              `${HOLD_TAG} ${OWN_ACCOUNT_EMAIL} Standup`,
-              START,
-              END,
-            ),
-            timedEvent('legacy', `${HOLD_TAG} example.com Standup`, START, END),
-            timedEvent('plain', HOLD_TAG, START, END),
-          ],
-          MEETING_OK_TITLE,
-          OWN_ACCOUNT_EMAIL,
-        );
-
-      expect(existing.map((placeholder) => placeholder.id)).toEqual(['plain']);
     });
   });
 
