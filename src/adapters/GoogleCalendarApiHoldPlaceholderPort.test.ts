@@ -205,15 +205,21 @@ describe('GoogleCalendarApiHoldPlaceholderPort', () => {
 
   describe('createHoldPlaceholder', () => {
     it.each([
-      { name: 'the own calendar', calendar: OWN, calendarId: 'primary' },
+      {
+        name: 'the own calendar',
+        calendar: OWN,
+        calendarId: 'primary',
+        description: 'calendar-hold-mirror-sync: sync-created placeholder',
+      },
       {
         name: 'the hub calendar',
         calendar: HUB,
         calendarId: 'hub-calendar-id',
+        description: undefined,
       },
     ])(
       'inserts an atomic placeholder body with reminders disabled on $name',
-      ({ calendar, calendarId: expectedCalendarId }) => {
+      ({ calendar, calendarId: expectedCalendarId, description }) => {
         const insert = jest.fn(
           (_body: Record<string, unknown>, _calendarId: string) => ({}),
         );
@@ -231,8 +237,15 @@ describe('GoogleCalendarApiHoldPlaceholderPort', () => {
           end: { dateTime: '2020-01-02T10:30:00.000Z' },
           reminders: { useDefault: false, overrides: [] },
           transparency: 'opaque',
+          ...(description ? { description } : {}),
           ...(calendar.type === 'hub' ? { visibility: 'private' } : {}),
         };
+        if (description) {
+          Object.defineProperty(expectedBody, 'description', {
+            value: description,
+            enumerable: false,
+          });
+        }
 
         expect(insert.mock.calls).toEqual([[expectedBody, expectedCalendarId]]);
       },
