@@ -14,6 +14,8 @@ const TO = new Date('2020-04-01T00:00:00Z');
 const START = new Date('2020-01-02T10:00:00Z');
 const END = new Date('2020-01-02T10:30:00Z');
 const LIST_FIELDS = 'items(iCalUID,reminders),nextPageToken';
+const SYNC_MARKER_LITERAL =
+  'calendar-hold-mirror-sync: sync-created placeholder';
 
 const installCalendarService = (events: {
   list?: jest.Mock;
@@ -209,17 +211,15 @@ describe('GoogleCalendarApiHoldPlaceholderPort', () => {
         name: 'the own calendar',
         calendar: OWN,
         calendarId: 'primary',
-        description: 'calendar-hold-mirror-sync: sync-created placeholder',
       },
       {
         name: 'the hub calendar',
         calendar: HUB,
         calendarId: 'hub-calendar-id',
-        description: undefined,
       },
     ])(
       'inserts an atomic placeholder body with reminders disabled on $name',
-      ({ calendar, calendarId: expectedCalendarId, description }) => {
+      ({ calendar, calendarId: expectedCalendarId }) => {
         const insert = jest.fn(
           (_body: Record<string, unknown>, _calendarId: string) => ({}),
         );
@@ -237,15 +237,11 @@ describe('GoogleCalendarApiHoldPlaceholderPort', () => {
           end: { dateTime: '2020-01-02T10:30:00.000Z' },
           reminders: { useDefault: false, overrides: [] },
           transparency: 'opaque',
-          ...(description ? { description } : {}),
+          ...(calendar.type === 'own'
+            ? { description: SYNC_MARKER_LITERAL }
+            : {}),
           ...(calendar.type === 'hub' ? { visibility: 'private' } : {}),
         };
-        if (description) {
-          Object.defineProperty(expectedBody, 'description', {
-            value: description,
-            enumerable: false,
-          });
-        }
 
         expect(insert.mock.calls).toEqual([[expectedBody, expectedCalendarId]]);
       },
