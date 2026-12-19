@@ -44,6 +44,7 @@ export class CalendarAppCalendarPort implements CalendarPort {
         event.isAllDayEvent(),
         event.getMyStatus() === CalendarApp.GuestStatus.NO,
         event.getDescription?.() === SYNC_CREATED_PLACEHOLDER_DESCRIPTION,
+        event.getCreators?.() ?? [],
       );
     });
     this.listTimedEventsCache.set(key, events);

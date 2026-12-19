@@ -7,5 +7,6 @@ export class CalendarEvent {
     readonly isAllDay: boolean,
     readonly isDeclined: boolean,
     readonly isSyncCreatedPlaceholder: boolean = false,
+    readonly creatorEmails: readonly string[] = [],
   ) {}
 }
