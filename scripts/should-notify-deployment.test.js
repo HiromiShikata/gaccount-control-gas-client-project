@@ -71,6 +71,12 @@ describe('should-notify-deployment.sh', () => {
       expected: 'true',
     },
     {
+      name: 'before missing commit',
+      subjects: ['source change'],
+      before: 'f'.repeat(40),
+      expected: 'true',
+    },
+    {
       name: 'before empty string',
       subjects: ['source change'],
       before: '',
