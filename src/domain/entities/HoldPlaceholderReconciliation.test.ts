@@ -542,6 +542,34 @@ describe('HoldPlaceholderReconciliation', () => {
   });
 
   describe('selectPullExistingPlaceholders', () => {
+    it('selects a sync-created meeting-ok placeholder', () => {
+      const existing =
+        HoldPlaceholderReconciliation.selectPullExistingPlaceholders(
+          [
+            new CalendarEvent(
+              'meeting-ok-created',
+              MEETING_OK_TITLE,
+              START,
+              END,
+              false,
+              false,
+              true,
+            ),
+          ],
+          MEETING_OK_TITLE,
+        );
+
+      expect(existing).toEqual([
+        new ExistingHoldPlaceholder(
+          'meeting-ok-created',
+          MEETING_OK_TITLE,
+          START,
+          END,
+          true,
+        ),
+      ]);
+    });
+
     it('selects only own events whose title starts with the hold tag', () => {
       const existing =
         HoldPlaceholderReconciliation.selectPullExistingPlaceholders(

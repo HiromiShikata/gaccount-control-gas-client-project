@@ -46,6 +46,7 @@ describe('CalendarAppCalendarPort', () => {
       title: string,
       startMs: number,
       endMs: number,
+      description = '',
     ): GoogleAppsScript.Calendar.CalendarEvent =>
       ({
         getId: jest.fn(() => id),
@@ -54,7 +55,48 @@ describe('CalendarAppCalendarPort', () => {
         getEndTime: jest.fn(() => ({ getTime: () => endMs })),
         isAllDayEvent: jest.fn(() => false),
         getMyStatus: jest.fn(() => ''),
+        getDescription: jest.fn(() => description),
       }) as unknown as GoogleAppsScript.Calendar.CalendarEvent;
+
+    it.each([
+      {
+        name: 'the sync-created placeholder marker',
+        description: 'calendar-hold-mirror-sync: sync-created placeholder',
+        expected: true,
+      },
+      { name: 'an empty description', description: '', expected: false },
+      {
+        name: 'another description',
+        description: 'ordinary event',
+        expected: false,
+      },
+    ])(
+      'maps $name to the sync-created placeholder flag',
+      ({ description, expected }) => {
+        const from = new Date('2020-01-01T00:00:00Z');
+        const to = new Date('2020-01-15T00:00:00Z');
+        const calendar = {
+          getEvents: jest.fn(() => [
+            makeGasEvent(
+              'ev-1',
+              'Available for meeting',
+              from.getTime(),
+              to.getTime(),
+              description,
+            ),
+          ]),
+          getEventById: jest.fn(),
+          createEvent: jest.fn(),
+        } as unknown as GoogleAppsScript.Calendar.Calendar;
+        setupCalendarApp(calendar);
+        const port = new CalendarAppCalendarPort();
+
+        expect(
+          port.listTimedEvents(makeOwnCalendarRef(), from, to)[0]
+            .isSyncCreatedPlaceholder,
+        ).toBe(expected);
+      },
+    );
 
     it('calls getEvents only once when called twice with identical arguments', () => {
       const from = new Date('2020-01-01T00:00:00Z');

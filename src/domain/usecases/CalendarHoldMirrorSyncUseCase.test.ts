@@ -92,7 +92,17 @@ describe('CalendarHoldMirrorSyncUseCase', () => {
   describe('execute', () => {
     it('does not recreate an own meeting-ok placeholder that already exists', () => {
       const { useCase, holdPlaceholderPort, calendarPort } = createMocks({
-        own: [event('own-meeting-ok', CONFIG.MEETING_OK_TITLE, START, END)],
+        own: [
+          new CalendarEvent(
+            'own-meeting-ok',
+            CONFIG.MEETING_OK_TITLE,
+            START,
+            END,
+            false,
+            false,
+            true,
+          ),
+        ],
         hub: [
           event(
             'hub-meeting-ok',
@@ -107,6 +117,30 @@ describe('CalendarHoldMirrorSyncUseCase', () => {
 
       expect(holdPlaceholderPort.createHoldPlaceholder.mock.calls).toEqual([]);
       expect(calendarPort.deleteEvent.mock.calls).toEqual([]);
+    });
+
+    it('deletes a sync-created own meeting-ok placeholder when its hub request is absent', () => {
+      const { useCase, calendarPort, holdPlaceholderPort } = createMocks({
+        own: [
+          new CalendarEvent(
+            'own-meeting-ok-created',
+            CONFIG.MEETING_OK_TITLE,
+            START,
+            END,
+            false,
+            false,
+            true,
+          ),
+        ],
+        hub: [],
+      });
+
+      useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
+
+      expect(calendarPort.deleteEvent.mock.calls).toEqual([
+        [OWN, 'own-meeting-ok-created'],
+      ]);
+      expect(holdPlaceholderPort.createHoldPlaceholder.mock.calls).toEqual([]);
     });
 
     it.each([

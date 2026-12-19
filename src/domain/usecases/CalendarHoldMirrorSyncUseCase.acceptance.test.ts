@@ -158,6 +158,32 @@ const runSync = (
 };
 
 describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
+  it('deletes a withdrawn sync-created meeting-ok placeholder but keeps an unmarked meeting-ok event', () => {
+    const { calendarPort, holdPlaceholderPort } = runSync({
+      own: [
+        new CalendarEvent(
+          'own-created-placeholder',
+          CONFIG.MEETING_OK_TITLE,
+          SLOT_START,
+          SLOT_END,
+          false,
+          false,
+          true,
+        ),
+        ownSourceEvent('own-unmarked-meeting-ok', CONFIG.MEETING_OK_TITLE),
+      ],
+      hub: [],
+    });
+
+    expect({
+      deletedIds: calendarPort.deletedIdsOn('own'),
+      createdTitles: holdPlaceholderPort.createdTitlesOn('own'),
+    }).toEqual({
+      deletedIds: ['own-created-placeholder'],
+      createdTitles: [],
+    });
+  });
+
   describe('duplicate placeholders whose source event still exists', () => {
     it.each([
       {
