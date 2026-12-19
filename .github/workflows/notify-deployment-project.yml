@@ -13,14 +13,24 @@ permissions:
 
 jobs:
   notify-deployment-project:
-    if: "github.event_name != 'push' || !startsWith(github.event.head_commit.message, 'autogen: updated common files')"
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
         with:
           egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - id: gate
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          notify=$(bash scripts/should-notify-deployment.sh "$BEFORE" "$AFTER")
+          echo "notify=$notify" >> "$GITHUB_OUTPUT"
       - name: Ask HiromiShikata/gaccount-control-gas-client-project-deployment to distribute this commit
+        if: steps.gate.outputs.notify == 'true'
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
         run: |

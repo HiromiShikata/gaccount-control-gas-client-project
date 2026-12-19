@@ -129,7 +129,7 @@ export class HoldPlaceholderReconciliation {
     return ownEvents
       .filter(
         (event) =>
-          event.title === meetingOkTitle || event.title.startsWith(HOLD_TAG),
+          event.title.startsWith(HOLD_TAG) && event.title !== meetingOkTitle,
       )
       .map(
         (event) =>
