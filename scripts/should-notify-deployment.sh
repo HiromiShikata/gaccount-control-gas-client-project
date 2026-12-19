@@ -12,6 +12,9 @@ fi
 
 if [[ -z "$before" || "$before" == "$zero" ]]; then
   subjects=$(git log --format=%s "$after")
+elif ! git cat-file -e "${before}^{commit}" 2>/dev/null; then
+  echo true
+  exit 0
 else
   subjects=$(git log --format=%s "$before..$after")
 fi
