@@ -109,6 +109,59 @@ describe('CalendarHoldMirrorSyncUseCase', () => {
       expect(calendarPort.deleteEvent.mock.calls).toEqual([]);
     });
 
+    it.each([
+      {
+        name: 'does not delete an ordinary meeting-ok titled event without a hub request',
+        ownEvents: [
+          event('own-meeting-ok', CONFIG.MEETING_OK_TITLE, START, END),
+        ],
+        hubEvents: [],
+        invalidIds: { own: [], hub: [] },
+      },
+      {
+        name: 'does not create a duplicate when a hub meeting-ok request occupies the same slot',
+        ownEvents: [
+          event('own-meeting-ok', CONFIG.MEETING_OK_TITLE, START, END),
+        ],
+        hubEvents: [
+          event(
+            'hub-meeting-ok',
+            `Customer ${CONFIG.MEETING_OK_TAG}`,
+            START,
+            END,
+          ),
+        ],
+        invalidIds: { own: [], hub: [] },
+      },
+      {
+        name: 'does not delete either of two duplicate meeting-ok titled events',
+        ownEvents: [
+          event('own-meeting-ok-a', CONFIG.MEETING_OK_TITLE, START, END),
+          event('own-meeting-ok-b', CONFIG.MEETING_OK_TITLE, START, END),
+        ],
+        hubEvents: [],
+        invalidIds: { own: [], hub: [] },
+      },
+      {
+        name: 'does not delete or recreate a meeting-ok titled event with an invalid reminder',
+        ownEvents: [
+          event('own-meeting-ok', CONFIG.MEETING_OK_TITLE, START, END),
+        ],
+        hubEvents: [],
+        invalidIds: { own: ['own-meeting-ok'], hub: [] },
+      },
+    ])('$name', ({ ownEvents, hubEvents, invalidIds }) => {
+      const { useCase, calendarPort, holdPlaceholderPort } = createMocks(
+        { own: ownEvents, hub: hubEvents },
+        { invalidIds },
+      );
+
+      useCase.execute(NOW, OWN_ACCOUNT_EMAIL);
+
+      expect(calendarPort.deleteEvent.mock.calls).toEqual([]);
+      expect(holdPlaceholderPort.createHoldPlaceholder.mock.calls).toEqual([]);
+    });
+
     it('pushes own events to the hub and pulls hub events to the own calendar', () => {
       const standupStart = new Date('2020-01-01T09:00:00Z');
       const standupEnd = new Date('2020-01-01T09:30:00Z');

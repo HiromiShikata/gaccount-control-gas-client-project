@@ -563,9 +563,7 @@ describe('HoldPlaceholderReconciliation', () => {
           MEETING_OK_TITLE,
         );
 
-      expect(existing).toEqual([
-        new ExistingHoldPlaceholder('meeting-ok', MEETING_OK_TITLE, START, END),
-      ]);
+      expect(existing).toEqual([]);
     });
   });
 
