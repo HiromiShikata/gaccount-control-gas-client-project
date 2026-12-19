@@ -46,6 +46,8 @@ describe('CalendarAppCalendarPort', () => {
       title: string,
       startMs: number,
       endMs: number,
+      description = '',
+      creatorEmails: readonly string[] = ['owner@example.com'],
     ): GoogleAppsScript.Calendar.CalendarEvent =>
       ({
         getId: jest.fn(() => id),
@@ -54,7 +56,49 @@ describe('CalendarAppCalendarPort', () => {
         getEndTime: jest.fn(() => ({ getTime: () => endMs })),
         isAllDayEvent: jest.fn(() => false),
         getMyStatus: jest.fn(() => ''),
+        getDescription: jest.fn(() => description),
+        getCreators: jest.fn(() => creatorEmails),
       }) as unknown as GoogleAppsScript.Calendar.CalendarEvent;
+
+    it.each([
+      {
+        name: 'the sync-created placeholder marker',
+        description: 'calendar-hold-mirror-sync: sync-created placeholder',
+        expected: true,
+      },
+      { name: 'an empty description', description: '', expected: false },
+      {
+        name: 'another description',
+        description: 'ordinary event',
+        expected: false,
+      },
+    ])(
+      'maps $name to the sync-created placeholder flag',
+      ({ description, expected }) => {
+        const from = new Date('2020-01-01T00:00:00Z');
+        const to = new Date('2020-01-15T00:00:00Z');
+        const calendar = {
+          getEvents: jest.fn(() => [
+            makeGasEvent(
+              'ev-1',
+              'Available for meeting',
+              from.getTime(),
+              to.getTime(),
+              description,
+            ),
+          ]),
+          getEventById: jest.fn(),
+          createEvent: jest.fn(),
+        } as unknown as GoogleAppsScript.Calendar.Calendar;
+        setupCalendarApp(calendar);
+        const port = new CalendarAppCalendarPort();
+
+        expect(
+          port.listTimedEvents(makeOwnCalendarRef(), from, to)[0]
+            .isSyncCreatedPlaceholder,
+        ).toBe(expected);
+      },
+    );
 
     it('calls getEvents only once when called twice with identical arguments', () => {
       const from = new Date('2020-01-01T00:00:00Z');
@@ -155,6 +199,7 @@ describe('CalendarAppCalendarPort', () => {
         })),
         isAllDayEvent: jest.fn(() => true),
         getMyStatus: jest.fn(() => 'NO'),
+        getCreators: jest.fn(() => ['owner@example.com', 'other@example.com']),
       } as unknown as GoogleAppsScript.Calendar.CalendarEvent;
       const calendar = {
         getEvents: jest.fn(() => [declinedEvent]),
@@ -191,6 +236,27 @@ describe('CalendarAppCalendarPort', () => {
           isDeclined: true,
         },
       ]);
+    });
+
+    it('maps getCreators to creator emails', () => {
+      const from = new Date('2020-01-01T00:00:00Z');
+      const to = new Date('2020-01-15T00:00:00Z');
+      const calendar = {
+        getEvents: jest.fn(() => [
+          makeGasEvent('ev-1', 'Meeting', from.getTime(), to.getTime(), '', [
+            'owner@example.com',
+            'other@example.com',
+          ]),
+        ]),
+        getEventById: jest.fn(),
+        createEvent: jest.fn(),
+      } as unknown as GoogleAppsScript.Calendar.Calendar;
+      setupCalendarApp(calendar);
+      const port = new CalendarAppCalendarPort();
+
+      expect(
+        port.listTimedEvents(makeOwnCalendarRef(), from, to)[0].creatorEmails,
+      ).toEqual(['owner@example.com', 'other@example.com']);
     });
   });
 

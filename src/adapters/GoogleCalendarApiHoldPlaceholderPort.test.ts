@@ -14,6 +14,8 @@ const TO = new Date('2020-04-01T00:00:00Z');
 const START = new Date('2020-01-02T10:00:00Z');
 const END = new Date('2020-01-02T10:30:00Z');
 const LIST_FIELDS = 'items(iCalUID,reminders),nextPageToken';
+const SYNC_MARKER_LITERAL =
+  'calendar-hold-mirror-sync: sync-created placeholder';
 
 const installCalendarService = (events: {
   list?: jest.Mock;
@@ -205,7 +207,11 @@ describe('GoogleCalendarApiHoldPlaceholderPort', () => {
 
   describe('createHoldPlaceholder', () => {
     it.each([
-      { name: 'the own calendar', calendar: OWN, calendarId: 'primary' },
+      {
+        name: 'the own calendar',
+        calendar: OWN,
+        calendarId: 'primary',
+      },
       {
         name: 'the hub calendar',
         calendar: HUB,
@@ -231,12 +237,53 @@ describe('GoogleCalendarApiHoldPlaceholderPort', () => {
           end: { dateTime: '2020-01-02T10:30:00.000Z' },
           reminders: { useDefault: false, overrides: [] },
           transparency: 'opaque',
+          ...(calendar.type === 'own'
+            ? { description: SYNC_MARKER_LITERAL }
+            : {}),
           ...(calendar.type === 'hub' ? { visibility: 'private' } : {}),
         };
 
         expect(insert.mock.calls).toEqual([[expectedBody, expectedCalendarId]]);
       },
     );
+
+    it('sets the sync-created marker only when creating on the own calendar', () => {
+      const insert = jest.fn(
+        (_body: Record<string, unknown>, _calendarId: string) => ({}),
+      );
+      installCalendarService({ insert });
+      const port = new GoogleCalendarApiHoldPlaceholderPort();
+
+      port.createHoldPlaceholder(
+        OWN,
+        new HoldPlaceholder('[HOLD] example.com', START, END),
+      );
+
+      expect(insert.mock.calls[0][0]).toEqual(
+        expect.objectContaining({
+          description: 'calendar-hold-mirror-sync: sync-created placeholder',
+        }),
+      );
+    });
+
+    it('does not set the sync-created marker when creating on the hub calendar', () => {
+      const insert = jest.fn(
+        (_body: Record<string, unknown>, _calendarId: string) => ({}),
+      );
+      installCalendarService({ insert });
+      const port = new GoogleCalendarApiHoldPlaceholderPort();
+
+      port.createHoldPlaceholder(
+        HUB,
+        new HoldPlaceholder('[HOLD] example.com', START, END),
+      );
+
+      expect(insert.mock.calls[0][0]).not.toEqual(
+        expect.objectContaining({
+          description: 'calendar-hold-mirror-sync: sync-created placeholder',
+        }),
+      );
+    });
 
     it('propagates an error thrown by Calendar.Events.insert unchanged', () => {
       const insertError = new Error('Calendar API backend error');

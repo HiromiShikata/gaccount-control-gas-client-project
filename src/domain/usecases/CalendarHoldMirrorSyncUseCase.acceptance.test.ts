@@ -48,8 +48,15 @@ const hubPlaceholder = (
     false,
   );
 
-const hubPlaceholderTitled = (id: string, title: string): CalendarEvent =>
-  new CalendarEvent(id, title, SLOT_START, SLOT_END, false, false);
+const hubPlaceholderTitled = (
+  id: string,
+  title: string,
+  creatorEmails: readonly string[] = [],
+): CalendarEvent =>
+  Object.assign(
+    new CalendarEvent(id, title, SLOT_START, SLOT_END, false, false),
+    { creatorEmails },
+  );
 
 const ownSourceEvent = (id: string, title: string = SOURCE_TITLE) =>
   new CalendarEvent(id, title, SLOT_START, SLOT_END, false, false);
@@ -158,6 +165,32 @@ const runSync = (
 };
 
 describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
+  it('deletes a withdrawn sync-created meeting-ok placeholder but keeps an unmarked meeting-ok event', () => {
+    const { calendarPort, holdPlaceholderPort } = runSync({
+      own: [
+        new CalendarEvent(
+          'own-created-placeholder',
+          CONFIG.MEETING_OK_TITLE,
+          SLOT_START,
+          SLOT_END,
+          false,
+          false,
+          true,
+        ),
+        ownSourceEvent('own-unmarked-meeting-ok', CONFIG.MEETING_OK_TITLE),
+      ],
+      hub: [],
+    });
+
+    expect({
+      deletedIds: calendarPort.deletedIdsOn('own'),
+      createdTitles: holdPlaceholderPort.createdTitlesOn('own'),
+    }).toEqual({
+      deletedIds: ['own-created-placeholder'],
+      createdTitles: [],
+    });
+  });
+
   describe('duplicate placeholders whose source event still exists', () => {
     it.each([
       {
@@ -482,9 +515,70 @@ describe('CalendarHoldMirrorSyncUseCase acceptance', () => {
         hubCreatedTitles: [placeholderTitle(OWN_ACCOUNT_EMAIL, sourceTitle)],
       });
     });
+
+    it('replaces an own legacy placeholder after the source event is renamed', () => {
+      const { calendarPort, holdPlaceholderPort } = runSync({
+        own: [ownSourceEvent('own-renamed', 'Renamed')],
+        hub: [
+          hubPlaceholderTitled(
+            'legacy-old-title',
+            legacyPlaceholderTitle('Old title'),
+            [OWN_ACCOUNT_EMAIL],
+          ),
+        ],
+      });
+
+      expect({
+        hubDeletedIds: calendarPort.deletedIdsOn('hub'),
+        hubCreatedTitles: holdPlaceholderPort.createdTitlesOn('hub'),
+      }).toEqual({
+        hubDeletedIds: ['legacy-old-title'],
+        hubCreatedTitles: [placeholderTitle(OWN_ACCOUNT_EMAIL, 'Renamed')],
+      });
+    });
   });
 
   describe('migration of orphan legacy placeholders', () => {
+    it('deletes an own legacy placeholder when its source event was deleted', () => {
+      const { calendarPort, holdPlaceholderPort } = runSync({
+        own: [],
+        hub: [
+          hubPlaceholderTitled(
+            'legacy-deleted',
+            legacyPlaceholderTitle('Gone'),
+            [OWN_ACCOUNT_EMAIL],
+          ),
+        ],
+      });
+
+      expect({
+        hubDeletedIds: calendarPort.deletedIdsOn('hub'),
+        hubCreatedTitles: holdPlaceholderPort.createdTitlesOn('hub'),
+      }).toEqual({
+        hubDeletedIds: ['legacy-deleted'],
+        hubCreatedTitles: [],
+      });
+    });
+
+    it('does not delete an orphan legacy placeholder created by another account on the same domain', () => {
+      const { calendarPort, holdPlaceholderPort } = runSync({
+        own: [],
+        hub: [
+          hubPlaceholderTitled('legacy-other', legacyPlaceholderTitle('Gone'), [
+            'another@example.com',
+          ]),
+        ],
+      });
+
+      expect({
+        hubDeletedIds: calendarPort.deletedIdsOn('hub'),
+        hubCreatedTitles: holdPlaceholderPort.createdTitlesOn('hub'),
+      }).toEqual({
+        hubDeletedIds: [],
+        hubCreatedTitles: [],
+      });
+    });
+
     it('keeps a titled legacy placeholder whose source event no longer exists', () => {
       const { calendarPort, holdPlaceholderPort } = runSync({
         own: [],

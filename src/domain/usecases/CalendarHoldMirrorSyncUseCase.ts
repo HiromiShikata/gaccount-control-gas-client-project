@@ -3,6 +3,7 @@ import { CalendarRef } from '../entities/CalendarRef';
 import { ExistingHoldPlaceholder } from '../entities/ExistingHoldPlaceholder';
 import { HoldPlaceholder } from '../entities/HoldPlaceholder';
 import { HoldPlaceholderReconciliation } from '../entities/HoldPlaceholderReconciliation';
+import { holdPlaceholderDedupKey } from '../entities/holdPlaceholderDedupKey';
 import { SyncConfiguration } from '../entities/SyncConfiguration';
 import { CalendarPort } from './adapter-interfaces/CalendarPort';
 import { ConfigPort } from './adapter-interfaces/ConfigPort';
@@ -148,6 +149,19 @@ export class CalendarHoldMirrorSyncUseCase {
         ownAccountEmail,
         configuration.meetingOkTag,
         configuration.meetingOkTitle,
+      ).filter(
+        (placeholder) =>
+          !ownEvents.some(
+            (event) =>
+              event.title === configuration.meetingOkTitle &&
+              !event.isSyncCreatedPlaceholder &&
+              placeholder.dedupKey() ===
+                holdPlaceholderDedupKey(
+                  event.startAt,
+                  event.endAt,
+                  event.title,
+                ),
+          ),
       );
     const existing =
       HoldPlaceholderReconciliation.selectPullExistingPlaceholders(

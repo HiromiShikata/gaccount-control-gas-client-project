@@ -17,15 +17,22 @@ const timedEvent = (
   title: string,
   startAt: Date,
   endAt: Date,
-  overrides: { isAllDay?: boolean; isDeclined?: boolean } = {},
+  overrides: {
+    isAllDay?: boolean;
+    isDeclined?: boolean;
+    creatorEmails?: readonly string[];
+  } = {},
 ): CalendarEvent =>
-  new CalendarEvent(
-    id,
-    title,
-    startAt,
-    endAt,
-    overrides.isAllDay ?? false,
-    overrides.isDeclined ?? false,
+  Object.assign(
+    new CalendarEvent(
+      id,
+      title,
+      startAt,
+      endAt,
+      overrides.isAllDay ?? false,
+      overrides.isDeclined ?? false,
+    ),
+    { creatorEmails: overrides.creatorEmails ?? [] },
   );
 
 const OWN_ACCOUNT_EMAIL = 'owner@example.com';
@@ -386,6 +393,65 @@ describe('HoldPlaceholderReconciliation', () => {
   });
 
   describe('selectPushExistingPlaceholders', () => {
+    it('selects a titled legacy placeholder created by this account even without a source event', () => {
+      const existing =
+        HoldPlaceholderReconciliation.selectPushExistingPlaceholders(
+          [
+            timedEvent(
+              'legacy',
+              `${HOLD_TAG} example.com Standup`,
+              START,
+              END,
+              { creatorEmails: [OWN_ACCOUNT_EMAIL] },
+            ),
+          ],
+          OWN_ACCOUNT_EMAIL,
+          [],
+          MEETING_OK_TITLE,
+        );
+
+      expect(existing).toEqual([
+        new ExistingHoldPlaceholder(
+          'legacy',
+          `${HOLD_TAG} example.com Standup`,
+          START,
+          END,
+        ),
+      ]);
+    });
+
+    it('does not select a titled legacy placeholder created by another account', () => {
+      const existing =
+        HoldPlaceholderReconciliation.selectPushExistingPlaceholders(
+          [
+            timedEvent(
+              'legacy',
+              `${HOLD_TAG} example.com Standup`,
+              START,
+              END,
+              { creatorEmails: ['another@example.com'] },
+            ),
+          ],
+          OWN_ACCOUNT_EMAIL,
+          [],
+          MEETING_OK_TITLE,
+        );
+
+      expect(existing).toEqual([]);
+    });
+
+    it('does not select a titled legacy placeholder without creator information', () => {
+      const existing =
+        HoldPlaceholderReconciliation.selectPushExistingPlaceholders(
+          [timedEvent('legacy', `${HOLD_TAG} example.com Standup`, START, END)],
+          OWN_ACCOUNT_EMAIL,
+          [],
+          MEETING_OK_TITLE,
+        );
+
+      expect(existing).toEqual([]);
+    });
+
     it('does not claim another account on the same domain or a longer domain', () => {
       const existing =
         HoldPlaceholderReconciliation.selectPushExistingPlaceholders(
@@ -542,6 +608,34 @@ describe('HoldPlaceholderReconciliation', () => {
   });
 
   describe('selectPullExistingPlaceholders', () => {
+    it('selects a sync-created meeting-ok placeholder', () => {
+      const existing =
+        HoldPlaceholderReconciliation.selectPullExistingPlaceholders(
+          [
+            new CalendarEvent(
+              'meeting-ok-created',
+              MEETING_OK_TITLE,
+              START,
+              END,
+              false,
+              false,
+              true,
+            ),
+          ],
+          MEETING_OK_TITLE,
+        );
+
+      expect(existing).toEqual([
+        new ExistingHoldPlaceholder(
+          'meeting-ok-created',
+          MEETING_OK_TITLE,
+          START,
+          END,
+          true,
+        ),
+      ]);
+    });
+
     it('selects only own events whose title starts with the hold tag', () => {
       const existing =
         HoldPlaceholderReconciliation.selectPullExistingPlaceholders(
@@ -563,9 +657,7 @@ describe('HoldPlaceholderReconciliation', () => {
           MEETING_OK_TITLE,
         );
 
-      expect(existing).toEqual([
-        new ExistingHoldPlaceholder('meeting-ok', MEETING_OK_TITLE, START, END),
-      ]);
+      expect(existing).toEqual([]);
     });
   });
 

@@ -1,4 +1,5 @@
 import { CalendarRef } from '../domain/entities/CalendarRef';
+import { SYNC_CREATED_PLACEHOLDER_DESCRIPTION } from '../domain/entities/CalendarEventTags';
 import { HoldPlaceholder } from '../domain/entities/HoldPlaceholder';
 import { HoldPlaceholderPort } from '../domain/usecases/adapter-interfaces/HoldPlaceholderPort';
 
@@ -71,15 +72,21 @@ export class GoogleCalendarApiHoldPlaceholderPort implements HoldPlaceholderPort
     calendar: CalendarRef,
     placeholder: HoldPlaceholder,
   ): void {
+    const ownCalendarMarker =
+      calendar.type === 'own'
+        ? { description: SYNC_CREATED_PLACEHOLDER_DESCRIPTION }
+        : {};
+    const resource = {
+      summary: placeholder.title,
+      start: { dateTime: placeholder.startAt.toISOString() },
+      end: { dateTime: placeholder.endAt.toISOString() },
+      reminders: { useDefault: false, overrides: [] },
+      transparency: 'opaque' as const,
+      ...ownCalendarMarker,
+      ...(calendar.type === 'hub' ? { visibility: 'private' as const } : {}),
+    };
     advancedCalendarService().Events.insert(
-      {
-        summary: placeholder.title,
-        start: { dateTime: placeholder.startAt.toISOString() },
-        end: { dateTime: placeholder.endAt.toISOString() },
-        reminders: { useDefault: false, overrides: [] },
-        transparency: 'opaque',
-        ...(calendar.type === 'own' ? {} : { visibility: 'private' as const }),
-      },
+      resource,
       resolveCalendarId(calendar),
     );
   }

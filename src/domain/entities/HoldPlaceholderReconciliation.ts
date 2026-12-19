@@ -109,7 +109,12 @@ export class HoldPlaceholderReconciliation {
           (legacyOwnHoldPrefix !== null &&
             matchingLegacyKeys.has(
               `${event.title}_${event.startAt.getTime()}_${event.endAt.getTime()}`,
-            )),
+            )) ||
+          HoldPlaceholderReconciliation.isOwnTitledLegacyPlaceholder(
+            event,
+            ownAccountEmail,
+            legacyOwnHoldPrefix,
+          ),
       )
       .map(
         (event) =>
@@ -129,7 +134,9 @@ export class HoldPlaceholderReconciliation {
     return ownEvents
       .filter(
         (event) =>
-          event.title === meetingOkTitle || event.title.startsWith(HOLD_TAG),
+          (event.title.startsWith(HOLD_TAG) &&
+            event.title !== meetingOkTitle) ||
+          (event.title === meetingOkTitle && event.isSyncCreatedPlaceholder),
       )
       .map(
         (event) =>
@@ -138,6 +145,7 @@ export class HoldPlaceholderReconciliation {
             event.title,
             event.startAt,
             event.endAt,
+            event.isSyncCreatedPlaceholder,
           ),
       );
   }
@@ -225,5 +233,17 @@ export class HoldPlaceholderReconciliation {
 
   private static ownHoldTitle(ownAccountEmail: string): string {
     return `${HOLD_TAG} ${ownAccountEmail}`;
+  }
+
+  private static isOwnTitledLegacyPlaceholder(
+    event: CalendarEvent,
+    ownAccountEmail: string,
+    legacyOwnHoldPrefix: string | null,
+  ): boolean {
+    return (
+      legacyOwnHoldPrefix !== null &&
+      event.title.startsWith(legacyOwnHoldPrefix) &&
+      event.creatorEmails.includes(ownAccountEmail)
+    );
   }
 }
