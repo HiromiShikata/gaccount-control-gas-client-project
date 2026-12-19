@@ -19,7 +19,11 @@ else
   subjects=$(git log --format=%s "$before..$after")
 fi
 if [[ -z "$subjects" ]]; then
-  echo false
+  if [[ -n "$before" && "$before" != "$after" ]] && git merge-base --is-ancestor "$after" "$before"; then
+    echo true
+  else
+    echo false
+  fi
 elif grep -qv '^autogen: updated common files' <<< "$subjects"; then
   echo true
 else
