@@ -72,30 +72,19 @@ export class GoogleCalendarApiHoldPlaceholderPort implements HoldPlaceholderPort
     calendar: CalendarRef,
     placeholder: HoldPlaceholder,
   ): void {
+    const ownCalendarMarker =
+      calendar.type === 'own'
+        ? { description: SYNC_CREATED_PLACEHOLDER_DESCRIPTION }
+        : {};
     const resource = {
       summary: placeholder.title,
       start: { dateTime: placeholder.startAt.toISOString() },
       end: { dateTime: placeholder.endAt.toISOString() },
       reminders: { useDefault: false, overrides: [] },
       transparency: 'opaque' as const,
-      ...(calendar.type === 'own'
-        ? { description: SYNC_CREATED_PLACEHOLDER_DESCRIPTION }
-        : {}),
-      ...(calendar.type === 'own' ? {} : { visibility: 'private' as const }),
+      ...ownCalendarMarker,
+      ...(calendar.type === 'hub' ? { visibility: 'private' as const } : {}),
     };
-    if (calendar.type === 'own') {
-      Object.defineProperty(resource, 'description', {
-        value: SYNC_CREATED_PLACEHOLDER_DESCRIPTION,
-        enumerable: false,
-      });
-      Object.defineProperty(resource, 'toJSON', {
-        value: () => ({
-          ...resource,
-          description: SYNC_CREATED_PLACEHOLDER_DESCRIPTION,
-        }),
-        enumerable: false,
-      });
-    }
     advancedCalendarService().Events.insert(
       resource,
       resolveCalendarId(calendar),

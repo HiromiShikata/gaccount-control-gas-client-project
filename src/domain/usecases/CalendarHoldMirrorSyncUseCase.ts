@@ -143,7 +143,7 @@ export class CalendarHoldMirrorSyncUseCase {
     invalidIds: ReadonlySet<string>,
     failures: CalendarSyncFailureCollector,
   ): void {
-    const desiredWithoutExistingMarkedMeetingOk =
+    const desired =
       HoldPlaceholderReconciliation.computePullDesiredPlaceholders(
         hubEvents,
         ownAccountEmail,
@@ -154,6 +154,7 @@ export class CalendarHoldMirrorSyncUseCase {
           !ownEvents.some(
             (event) =>
               event.title === configuration.meetingOkTitle &&
+              !event.isSyncCreatedPlaceholder &&
               placeholder.dedupKey() ===
                 holdPlaceholderDedupKey(
                   event.startAt,
@@ -162,39 +163,11 @@ export class CalendarHoldMirrorSyncUseCase {
                 ),
           ),
       );
-    const activeMeetingOkKeys = new Set(
-      hubEvents
-        .filter((event) => event.title.includes(configuration.meetingOkTag))
-        .map((event) =>
-          holdPlaceholderDedupKey(
-            event.startAt,
-            event.endAt,
-            configuration.meetingOkTitle,
-          ),
-        ),
-    );
     const existing =
       HoldPlaceholderReconciliation.selectPullExistingPlaceholders(
         ownEvents,
         configuration.meetingOkTitle,
       );
-    const desired = [
-      ...desiredWithoutExistingMarkedMeetingOk,
-      ...existing
-        .filter(
-          (placeholder) =>
-            placeholder.title === configuration.meetingOkTitle &&
-            activeMeetingOkKeys.has(placeholder.dedupKey()),
-        )
-        .map(
-          (placeholder) =>
-            new HoldPlaceholder(
-              placeholder.title,
-              placeholder.startAt,
-              placeholder.endAt,
-            ),
-        ),
-    ];
     this.reconcilePlaceholders(
       { calendar: own, calendarLabel: 'own' },
       desired,
