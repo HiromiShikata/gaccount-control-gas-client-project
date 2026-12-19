@@ -102,17 +102,20 @@ describe('should-notify-deployment.sh', () => {
       afterIndex: 1,
       expected: 'true',
     },
-  ])('$name', ({ subjects, beforeIndex, afterIndex, before, after, expected }) => {
-    const { repository, commits } = repositoryWithCommits(subjects);
-    const actualBefore = before ?? commits[beforeIndex];
-    const actualAfter = after ?? commits[afterIndex ?? commits.length - 1];
+  ])(
+    '$name',
+    ({ subjects, beforeIndex, afterIndex, before, after, expected }) => {
+      const { repository, commits } = repositoryWithCommits(subjects);
+      const actualBefore = before ?? commits[beforeIndex];
+      const actualAfter = after ?? commits[afterIndex ?? commits.length - 1];
 
-    const output = childProcess.execFileSync(
-      'bash',
-      [scriptPath, actualBefore, actualAfter],
-      { cwd: repository, encoding: 'utf8' },
-    );
+      const output = childProcess.execFileSync(
+        'bash',
+        [scriptPath, actualBefore, actualAfter],
+        { cwd: repository, encoding: 'utf8' },
+      );
 
-    expect(output.trim()).toBe(expected);
-  });
+      expect(output.trim()).toBe(expected);
+    },
+  );
 });
