@@ -95,10 +95,17 @@ describe('should-notify-deployment.sh', () => {
       after: '0'.repeat(40),
       expected: 'false',
     },
-  ])('$name', ({ subjects, beforeIndex, before, after, expected }) => {
+    {
+      name: 'force-push rewinds the default branch',
+      subjects: ['base', 'A', 'B'],
+      beforeIndex: 2,
+      afterIndex: 1,
+      expected: 'true',
+    },
+  ])('$name', ({ subjects, beforeIndex, afterIndex, before, after, expected }) => {
     const { repository, commits } = repositoryWithCommits(subjects);
     const actualBefore = before ?? commits[beforeIndex];
-    const actualAfter = after ?? commits[commits.length - 1];
+    const actualAfter = after ?? commits[afterIndex ?? commits.length - 1];
 
     const output = childProcess.execFileSync(
       'bash',
