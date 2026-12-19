@@ -1,6 +1,7 @@
 import { CalendarEvent } from '../domain/entities/CalendarEvent';
 import { CalendarEventColor } from '../domain/entities/CalendarEventColor';
 import { CalendarRef } from '../domain/entities/CalendarRef';
+import { SYNC_CREATED_PLACEHOLDER_DESCRIPTION } from '../domain/entities/CalendarEventTags';
 import { CalendarPort } from '../domain/usecases/adapter-interfaces/CalendarPort';
 
 export class CalendarAppCalendarPort implements CalendarPort {
@@ -42,6 +43,7 @@ export class CalendarAppCalendarPort implements CalendarPort {
         new Date(event.getEndTime().getTime()),
         event.isAllDayEvent(),
         event.getMyStatus() === CalendarApp.GuestStatus.NO,
+        event.getDescription?.() === SYNC_CREATED_PLACEHOLDER_DESCRIPTION,
       );
     });
     this.listTimedEventsCache.set(key, events);
