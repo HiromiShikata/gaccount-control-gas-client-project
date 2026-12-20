@@ -124,7 +124,7 @@ const shouldInstrumentCases: { relativePath: string; expected: boolean }[] = [
   { relativePath: '.hidden/secret.ts', expected: false },
 ];
 
-describe('forced minimatch 11.0.10 as seen by parent packages', () => {
+describe('forced minimatch 11.0.13 as seen by parent packages', () => {
   let fixtureDir = '';
 
   beforeAll(() => {
@@ -144,7 +144,7 @@ describe('forced minimatch 11.0.10 as seen by parent packages', () => {
     const minimatchVersion = readPackageVersion(
       require.resolve('minimatch/package.json', { paths: [testExcludeDir] }),
     );
-    expect(minimatchVersion).toBe('11.0.10');
+    expect(minimatchVersion).toBe('11.0.13');
   });
 
   describe.each(globImplementations)('$name', ({ modulePath }) => {
