@@ -30,11 +30,13 @@ jobs:
         run: |
           notify=$(bash scripts/should-notify-deployment.sh "$BEFORE" "$AFTER")
           echo "notify=$notify" >> "$GITHUB_OUTPUT"
-      - name: Ask HiromiShikata/gaccount-control-gas-client-project-deployment to distribute this commit
+      - name: Ask the deployment project to distribute this commit
         if: steps.gate.outputs.notify == 'true'
         env:
           GH_TOKEN: ${{ secrets.GH_TOKEN }}
+          DEPLOYMENT_REPOSITORY: ${{ secrets.DEPLOYMENT_REPOSITORY }}
         run: |
+          : "${DEPLOYMENT_REPOSITORY:?secret DEPLOYMENT_REPOSITORY is not set}"
           gh api -X POST \
-            repos/HiromiShikata/gaccount-control-gas-client-project-deployment/dispatches \
+            "repos/${DEPLOYMENT_REPOSITORY}/dispatches" \
             -f event_type=source-updated
