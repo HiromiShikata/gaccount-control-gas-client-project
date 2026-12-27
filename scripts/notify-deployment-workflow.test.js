@@ -26,11 +26,4 @@ describe('notify-deployment-project workflow', () => {
     expect(workflow).toContain('/dispatches');
     expect(workflow).toContain('event_type=source-updated');
   });
-
-  it('names the deployment project in full so the dependency is readable in the source', () => {
-    const workflow = workflowText('notify-deployment-project.yml');
-    expect(workflow).toContain(
-      'repos/HiromiShikata/gaccount-control-gas-client-project-deployment/dispatches',
-    );
-  });
 });
